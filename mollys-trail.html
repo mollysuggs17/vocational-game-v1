@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Molly's Trail</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{--night:#0e0e12;--dark:#16161e;--card:#1e1e28;--border:rgba(245,240,232,0.1);--cream:#f5f0e8;--gold:#c9a84c;--blue:#3a6ea5;--green:#2d6a4f;--dust:rgba(245,240,232,0.35);--memphis:#8a4fc7;--chicago:#3a6ea5;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--night);color:var(--cream);font-family:'Inter',sans-serif;min-height:100vh;overflow-x:hidden;}
+.screen{display:none;min-height:100vh;}
+.screen.active{display:flex;flex-direction:column;}
+#title-screen{align-items:center;justify-content:center;text-align:center;background:radial-gradient(ellipse at 50% 60%,#1a1228 0%,var(--night) 70%);padding:2rem;position:relative;overflow:hidden;}
+.road-line{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:4px;height:55%;background:repeating-linear-gradient(to top,var(--gold) 0,var(--gold) 24px,transparent 24px,transparent 48px);opacity:.25;}
+.title-logo{font-family:'Bebas Neue',sans-serif;font-size:clamp(3.5rem,10vw,7rem);letter-spacing:.08em;line-height:.95;color:var(--cream);text-shadow:0 0 60px rgba(201,168,76,.4);}
+.title-sub{font-family:'Playfair Display',serif;font-style:italic;font-size:clamp(.9rem,2vw,1.2rem);color:var(--gold);margin:.75rem 0 .5rem;letter-spacing:.15em;}
+.title-tagline{font-size:.8rem;color:var(--dust);max-width:420px;line-height:1.7;margin:.5rem auto 2.5rem;}
+.btn{display:inline-block;padding:.85rem 2.5rem;font-family:'Bebas Neue',sans-serif;font-size:1.1rem;letter-spacing:.18em;cursor:pointer;transition:all .2s;border:none;}
+.btn-primary{background:var(--gold);color:var(--night);}
+.btn-primary:hover{background:var(--cream);}
+.btn-ghost{background:transparent;color:var(--cream);border:1px solid var(--cream);}
+.btn-ghost:hover{background:var(--cream);color:var(--night);}
+#game-screen{flex-direction:column;}
+.game-top{background:var(--dark);border-bottom:1px solid var(--border);padding:.75rem 1.25rem;display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;position:sticky;top:0;z-index:100;}
+.hud-left{display:flex;align-items:center;gap:1rem;}
+.hud-title{font-family:'Bebas Neue',sans-serif;font-size:1.2rem;letter-spacing:.15em;color:var(--gold);}
+.hud-age{font-size:.75rem;color:var(--dust);}
+.hud-city{font-size:.7rem;letter-spacing:.1em;color:var(--cream);padding:.2rem .6rem;border-radius:2px;border:1px solid rgba(201,168,76,.3);background:rgba(201,168,76,.12);}
+.hud-city.memphis{border-color:rgba(138,79,199,.5);background:rgba(138,79,199,.12);}
+.hud-city.chicago{border-color:rgba(58,110,165,.5);background:rgba(58,110,165,.12);}
+.stats-row{display:flex;gap:1rem;flex-wrap:wrap;}
+.stat{display:flex;align-items:center;gap:.4rem;}
+.stat-label{font-size:.6rem;letter-spacing:.1em;color:var(--dust);}
+.stat-bar{width:60px;height:5px;background:rgba(255,255,255,.08);border-radius:3px;overflow:hidden;}
+.stat-fill{height:100%;border-radius:3px;transition:width .5s;}
+.fill-conf{background:#c9a84c;}.fill-wealth{background:#2d6a4f;}.fill-rel{background:#3a6ea5;}.fill-meaning{background:#7a5c9e;}
+.stat-val{font-size:.6rem;color:var(--dust);width:22px;}
+.game-body{flex:1;display:flex;flex-direction:column;align-items:center;padding:1.5rem 1rem 6rem;max-width:680px;margin:0 auto;width:100%;}
+.stack-card{width:100%;margin-bottom:.75rem;animation:fadeUp .3s ease;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+.year-badge{font-family:'Bebas Neue',sans-serif;font-size:.8rem;letter-spacing:.25em;color:var(--gold);border:1px solid rgba(201,168,76,.3);padding:.2rem .8rem;display:inline-block;margin-bottom:.5rem;}
+.illus-card{width:100%;overflow:hidden;border:1px solid var(--border);background:var(--dark);margin-bottom:.25rem;}
+.illus-card svg{display:block;width:100%;height:auto;}
+.event-card{background:var(--card);border:1px solid var(--border);padding:1.5rem;}
+.event-card.dad-scene{border-color:rgba(58,110,165,.35);background:linear-gradient(135deg,#1a1e2a,var(--card));}
+.event-card.love-scene{border-color:rgba(201,168,76,.3);background:linear-gradient(135deg,#1e1a14,var(--card));}
+.event-tag{font-size:.6rem;letter-spacing:.15em;color:var(--dust);margin-bottom:.5rem;}
+.event-tag.dad-tag{color:var(--blue);}
+.event-tag.love-tag{color:var(--gold);}
+.event-title{font-family:'Playfair Display',serif;font-size:1.2rem;margin-bottom:.6rem;line-height:1.4;}
+.event-desc{font-size:.82rem;color:rgba(245,240,232,.7);line-height:1.8;}
+.event-note{font-size:.72rem;color:rgba(245,240,232,.35);font-style:italic;margin-top:.6rem;line-height:1.6;}
+.dad-bubble{background:rgba(58,110,165,.1);border-left:3px solid var(--blue);padding:.9rem 1.1rem;margin-top:.8rem;font-family:'Playfair Display',serif;font-style:italic;font-size:.85rem;line-height:1.8;color:rgba(245,240,232,.8);}
+.dad-bubble::before{content:'Dad — ';font-style:normal;font-family:'Bebas Neue',sans-serif;font-size:.65rem;letter-spacing:.15em;color:var(--blue);display:block;margin-bottom:.3rem;}
+.fork-card{background:var(--card);border:1px solid rgba(201,168,76,.3);padding:1.5rem;}
+.fork-title{font-family:'Bebas Neue',sans-serif;font-size:1.5rem;letter-spacing:.1em;color:var(--gold);margin-bottom:.5rem;}
+.fork-desc{font-size:.82rem;color:rgba(245,240,232,.65);line-height:1.8;margin-bottom:1rem;}
+.fork-options{display:grid;grid-template-columns:1fr 1fr;gap:.75rem;}
+.fork-btn{background:transparent;border:1px solid var(--border);color:var(--cream);padding:1.2rem 1rem;text-align:left;cursor:pointer;transition:all .2s;font-family:'Inter',sans-serif;font-size:.8rem;line-height:1.6;}
+.fork-btn:hover:not(:disabled){background:rgba(245,240,232,.04);}
+.fork-btn.chicago-btn{border-top:3px solid var(--chicago);}
+.fork-btn.memphis-btn{border-top:3px solid var(--memphis);}
+.fork-city{font-family:'Bebas Neue',sans-serif;font-size:1rem;letter-spacing:.12em;margin-bottom:.3rem;}
+.fork-city.c{color:var(--chicago);}.fork-city.m{color:var(--memphis);}
+.fork-sub{font-size:.68rem;color:var(--dust);margin-bottom:.5rem;letter-spacing:.05em;}
+.choice-btn{width:100%;background:transparent;border:1px solid var(--border);color:var(--cream);padding:1rem 1.1rem;text-align:left;cursor:pointer;transition:border-color .2s,background .2s;font-family:'Inter',sans-serif;font-size:.82rem;line-height:1.6;display:block;margin-bottom:.5rem;}
+.choice-btn:hover:not(:disabled){border-color:rgba(245,240,232,.4);background:rgba(245,240,232,.04);}
+.choice-btn:disabled{opacity:.3;cursor:default;}
+.choice-btn.chosen{border-color:rgba(245,240,232,.5);background:rgba(245,240,232,.05);}
+.choice-tag{font-size:.58rem;letter-spacing:.14em;color:var(--dust);display:block;margin-bottom:.25rem;}
+.chosen-card{background:rgba(245,240,232,.03);border:1px solid rgba(245,240,232,.08);padding:1rem 1.2rem;}
+.chosen-label{font-size:.58rem;letter-spacing:.15em;color:var(--dust);margin-bottom:.3rem;}
+.chosen-text{font-size:.82rem;line-height:1.7;color:rgba(245,240,232,.75);}
+.path-echo{font-size:.7rem;color:rgba(245,240,232,.25);font-style:italic;border-top:1px solid var(--border);padding-top:.6rem;margin-top:.8rem;line-height:1.6;}
+.result-card{background:rgba(201,168,76,.06);border:1px solid rgba(201,168,76,.15);padding:1.2rem 1.5rem;}
+.result-text{font-family:'Playfair Display',serif;font-style:italic;font-size:.88rem;line-height:1.8;margin-bottom:.8rem;}
+.delta-row{display:flex;gap:.4rem;flex-wrap:wrap;}
+.delta{font-size:.62rem;padding:.15rem .5rem;border-radius:2px;}
+.delta.pos{background:rgba(45,106,79,.25);color:#7ec8a0;}
+.delta.neg{background:rgba(139,26,26,.25);color:#e07070;}
+.delta.body-hit{background:rgba(180,60,40,.3);color:#f0a090;}
+.salary-card{background:rgba(45,106,79,.1);border:1px solid rgba(45,106,79,.3);padding:1rem 1.2rem;display:flex;align-items:center;gap:1rem;}
+.salary-icon{font-size:1.4rem;}
+.salary-label-txt{font-size:.58rem;letter-spacing:.15em;color:#7ec8a0;margin-bottom:.2rem;}
+.salary-amount{font-family:'Bebas Neue',sans-serif;font-size:1.3rem;letter-spacing:.1em;color:#7ec8a0;}
+.salary-role{font-size:.68rem;color:rgba(245,240,232,.4);}
+.body-warning{background:rgba(180,40,30,.08);border:1px solid rgba(180,40,30,.2);padding:.8rem 1rem;font-size:.75rem;color:rgba(240,160,140,.8);line-height:1.6;font-style:italic;}
+.city-transition{background:var(--dark);border:1px solid rgba(201,168,76,.25);padding:1.5rem;text-align:center;}
+.city-transition-title{font-family:'Bebas Neue',sans-serif;font-size:2rem;letter-spacing:.15em;color:var(--gold);}
+.city-transition-sub{font-size:.8rem;color:var(--dust);margin-top:.5rem;}
+.continue-btn{background:transparent;border:1px solid var(--border);color:var(--cream);padding:.65rem 1.6rem;font-family:'Bebas Neue',sans-serif;font-size:.85rem;letter-spacing:.15em;cursor:pointer;transition:all .2s;margin-top:.6rem;}
+.continue-btn:hover:not(:disabled){border-color:var(--gold);color:var(--gold);}
+.continue-btn:disabled{opacity:.2;cursor:default;}
+#villain-overlay{display:none;position:fixed;inset:0;z-index:900;background:rgba(80,20,20,.93);align-items:center;justify-content:center;text-align:center;padding:2rem;backdrop-filter:blur(6px);}
+#villain-overlay.show{display:flex;}
+.villain-inner{max-width:480px;}
+.villain-title{font-family:'Bebas Neue',sans-serif;font-size:2.8rem;letter-spacing:.08em;color:var(--cream);margin-bottom:1rem;}
+.villain-quote{font-family:'Playfair Display',serif;font-style:italic;font-size:1rem;line-height:2;color:rgba(245,240,232,.8);margin-bottom:2rem;white-space:pre-line;}
+.villain-btn{padding:.8rem 2.5rem;background:var(--cream);color:#5a1010;border:none;font-family:'Bebas Neue',sans-serif;font-size:1.1rem;letter-spacing:.12em;cursor:pointer;}
+#end-screen{align-items:center;justify-content:center;padding:2rem;background:radial-gradient(ellipse at 50% 30%,#1a2810 0%,var(--night) 65%);}
+.end-inner{max-width:640px;text-align:center;width:100%;}
+.end-title{font-family:'Bebas Neue',sans-serif;font-size:clamp(2.5rem,8vw,4.5rem);letter-spacing:.1em;color:var(--gold);margin-bottom:.5rem;}
+.end-sub{font-family:'Playfair Display',serif;font-style:italic;font-size:.95rem;color:var(--dust);margin-bottom:2rem;line-height:1.8;}
+.end-section-title{font-family:'Bebas Neue',sans-serif;font-size:.75rem;letter-spacing:.2em;color:var(--gold);border-bottom:1px solid rgba(201,168,76,.2);padding-bottom:.4rem;margin:1.5rem 0 .8rem;text-align:left;}
+.end-cards{display:grid;grid-template-columns:1fr 1fr;gap:.75rem;text-align:left;}
+.end-cards.one-col{grid-template-columns:1fr;}
+.end-card{background:rgba(245,240,232,.03);border:1px solid var(--border);padding:1rem;}
+.end-card-icon{font-size:1.3rem;margin-bottom:.3rem;}
+.end-card-title{font-family:'Bebas Neue',sans-serif;font-size:.75rem;letter-spacing:.1em;color:var(--gold);margin-bottom:.3rem;}
+.end-card-body{font-size:.72rem;color:rgba(245,240,232,.5);line-height:1.6;}
+.score-line{font-family:'Bebas Neue',sans-serif;font-size:1.3rem;letter-spacing:.15em;margin:1.5rem 0 2rem;}
+::-webkit-scrollbar{width:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--dust);border-radius:2px;}
+</style>
+</head>
+<body>
+
+<div id="title-screen" class="screen active">
+  <div class="road-line"></div>
+  <div class="title-logo">MOLLY'S<br>TRAIL</div>
+  <div class="title-sub">A Vocational Life Simulation</div>
+  <p class="title-tagline">Molly must be happy in a world where doubt occurs at every life choice — by using positive thinking, hard work, and the people she collects along the way.</p>
+  <button class="btn btn-primary" id="startBtn">BEGIN JOURNEY</button>
+</div>
+
+<div id="game-screen" class="screen">
+  <div class="game-top">
+    <div class="hud-left">
+      <div class="hud-title">MOLLY'S TRAIL</div>
+      <div class="hud-age">Age <span id="hudAge">22</span></div>
+      <div class="hud-city" id="hudCity">DETROIT</div>
+    </div>
+    <div class="stats-row">
+      <div class="stat"><span class="stat-label">CONF</span><div class="stat-bar"><div class="stat-fill fill-conf" id="barConf"></div></div><span class="stat-val" id="valConf">60</span></div>
+      <div class="stat"><span class="stat-label">WEALTH</span><div class="stat-bar"><div class="stat-fill fill-wealth" id="barWealth"></div></div><span class="stat-val" id="valWealth">20</span></div>
+      <div class="stat"><span class="stat-label">BONDS</span><div class="stat-bar"><div class="stat-fill fill-rel" id="barRel"></div></div><span class="stat-val" id="valRel">40</span></div>
+      <div class="stat"><span class="stat-label">BODY</span><div class="stat-bar"><div class="stat-fill fill-body" id="barBody"></div></div><span class="stat-val" id="valBody">80</span></div>
+      <div class="stat"><span class="stat-label">MEANING</span><div class="stat-bar"><div class="stat-fill fill-meaning" id="barMeaning"></div></div><span class="stat-val" id="valMeaning">20</span></div>
+    </div>
+  </div>
+  <div class="game-body" id="gameBody"></div>
+</div>
+
+<div id="villain-overlay">
+  <div class="villain-inner">
+    <div class="villain-title" id="villainTitle">DOUBT STRIKES</div>
+    <div class="villain-quote" id="villainQuote"></div>
+    <button class="villain-btn" id="villainBtn">PUSH THROUGH</button>
+  </div>
+</div>
+
+<div id="end-screen" class="screen">
+  <div class="end-inner" id="endInner"></div>
+</div>
+
+<script>
+(function() {
+"use strict";
+
+// ── STATE ──
+var S = {};
+function initState() {
+  S = {
+    age: 22, cityHistory: ['Detroit'],
+    conf: 60, wealth: 20, rel: 40, body: 80,
+    salary: 0, salaryLabel: '',
+    path: '',
+    partner: null, partnerName: null,
+    married: false,     meaning: 20, // 0-100: necessary evil(0-20) > duty(21-40) > craft(41-60) > service(61-80) > calling(81-100)
+    marcusMeetSeen: false,
+    children: [],
+    dadCalls: 0,
+    pendingVillain: null,
+  };
+}
+
+var marriageQueued = false;
+var marcusStrainQueued = false;
+var newLoveQueued = false;
+
+function currentCity() { return S.cityHistory[S.cityHistory.length - 1]; }
+
+function clamp(v) { return Math.max(0, Math.min(100, v)); }
+function fmt$(n) { return '$' + n.toLocaleString(); }
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(function(s) { s.classList.remove('active'); });
+  document.getElementById(id).classList.add('active');
+}
+
+function updateHUD() {
+  document.getElementById('hudAge').textContent = S.age;
+  var ce = document.getElementById('hudCity');
+  var cn = currentCity();
+  ce.textContent = cn.toUpperCase();
+  ce.className = 'hud-city' + (cn === 'Memphis' ? ' memphis' : cn === 'Chicago' ? ' chicago' : '');
+  [['Conf','conf'],['Wealth','wealth'],['Rel','rel'],['Body','body'],['Meaning','meaning']].forEach(function(p) {
+    var el = document.getElementById('bar'+p[0]);
+    var val = S[p[1]];
+    el.style.width = val + '%';
+    document.getElementById('val'+p[0]).textContent = val;
+    // Dynamic color for Body: green when high, red when low
+    if (p[0] === 'Body') {
+      var r = Math.round(80 + (1 - val/100) * 120);
+      var g = Math.round(60 + (val/100) * 100);
+      el.style.background = 'rgb('+r+','+g+',60)';
+    }
+    // Dynamic color for Meaning: steps through the hierarchy
+    if (p[0] === 'Meaning') {
+      var mc = val <= 20 ? '#555566' : val <= 40 ? '#5a6a8a' : val <= 60 ? '#4a7a6a' : val <= 80 ? '#7a5c9e' : '#c9a84c';
+      el.style.background = mc;
+    }
+  });
+}
+
+function applyDeltas(d) {
+  if (!d) return;
+  ['conf','wealth','rel','body','meaning'].forEach(function(k) {
+    if (d[k] !== undefined) S[k] = clamp(S[k] + d[k]);
+  });
+  updateHUD();
+}
+
+function gb() { return document.getElementById('gameBody'); }
+
+function appendCard(el) {
+  el.classList.add('stack-card');
+  gb().appendChild(el);
+  setTimeout(function() { el.scrollIntoView({behavior:'smooth',block:'nearest'}); }, 50);
+}
+
+function makeBtn(label, cb) {
+  var b = document.createElement('button');
+  b.className = 'continue-btn';
+  b.textContent = label;
+  b.addEventListener('click', function() { b.disabled = true; cb(); });
+  return b;
+}
+
+function showIllus(key) {
+  if (!key || !ILLUS[key]) return;
+  var d = document.createElement('div');
+  d.className = 'illus-card';
+  d.innerHTML = ILLUS[key];
+  appendCard(d);
+}
+
+// ── ILLUSTRATIONS ──
+var ILLUS = {
+  detroit_skyline: '<svg viewBox="0 0 680 180" xmlns="http://www.w3.org/2000/svg"><rect width="680" height="180" fill="#0e0e12"/><rect x="0" y="155" width="680" height="25" fill="#16161e"/><rect x="0" y="148" width="680" height="10" fill="#111118" opacity=".7"/><rect x="20" y="90" width="40" height="65" fill="#1e1e2e"/><rect x="30" y="80" width="20" height="15" fill="#1e1e2e"/><rect x="70" y="70" width="55" height="85" fill="#22223a"/><rect x="85" y="60" width="25" height="15" fill="#22223a"/><rect x="135" y="50" width="65" height="105" fill="#1a1a2e"/><rect x="148" y="38" width="10" height="16" fill="#1a1a2e"/><rect x="165" y="38" width="10" height="16" fill="#1a1a2e"/><rect x="215" y="30" width="30" height="125" fill="#252540"/><rect x="255" y="55" width="22" height="100" fill="#1e1e38"/><rect x="283" y="55" width="22" height="100" fill="#1e1e38"/><rect x="235" y="20" width="10" height="14" fill="#252540"/><rect x="310" y="75" width="50" height="80" fill="#1c1c30"/><rect x="370" y="95" width="35" height="60" fill="#20202e"/><rect x="415" y="80" width="45" height="75" fill="#1e1e2e"/><rect x="470" y="100" width="30" height="55" fill="#22223a"/><rect x="510" y="85" width="40" height="70" fill="#1c1c28"/><rect x="560" y="110" width="30" height="45" fill="#1e1e2e"/><rect x="600" y="95" width="50" height="60" fill="#20202e"/><rect x="140" y="60" width="4" height="4" fill="#c9a84c" opacity=".6"/><rect x="220" y="45" width="4" height="6" fill="#c9a84c" opacity=".7"/><rect x="260" y="65" width="3" height="5" fill="#c9a84c" opacity=".5"/><rect x="420" y="90" width="4" height="4" fill="#c9a84c" opacity=".5"/><circle cx="50" cy="20" r="1" fill="#f5f0e8" opacity=".4"/><circle cx="350" cy="8" r="1.2" fill="#f5f0e8" opacity=".5"/><circle cx="620" cy="6" r="1" fill="#f5f0e8" opacity=".3"/><line x1="100" y1="160" x2="160" y2="160" stroke="#c9a84c" stroke-width=".5" opacity=".2"/><line x1="280" y1="163" x2="380" y2="163" stroke="#c9a84c" stroke-width=".5" opacity=".15"/></svg>',
+
+  marathon_finish: '<svg viewBox="0 0 680 200" xmlns="http://www.w3.org/2000/svg"><rect width="680" height="200" fill="#0e0e12"/><rect x="0" y="155" width="680" height="45" fill="#14141e"/><rect x="0" y="152" width="680" height="4" fill="#1e1e2e"/><line x1="200" y1="60" x2="200" y2="160" stroke="#c9a84c" stroke-width="3"/><line x1="480" y1="60" x2="480" y2="160" stroke="#c9a84c" stroke-width="3"/><rect x="195" y="58" width="290" height="36" fill="#c9a84c" rx="2"/><text x="340" y="82" text-anchor="middle" font-family="sans-serif" font-size="16" font-weight="bold" fill="#0e0e12" letter-spacing="3">FINISH</text><ellipse cx="310" cy="140" rx="9" ry="12" fill="#f5f0e8" opacity=".85"/><circle cx="310" cy="120" r="7" fill="#f5f0e8" opacity=".85"/><line x1="310" y1="152" x2="298" y2="168" stroke="#f5f0e8" stroke-width="3" stroke-linecap="round" opacity=".85"/><line x1="310" y1="152" x2="322" y2="162" stroke="#f5f0e8" stroke-width="3" stroke-linecap="round" opacity=".85"/><ellipse cx="360" cy="142" rx="9" ry="12" fill="#c9a84c" opacity=".7"/><circle cx="360" cy="122" r="7" fill="#c9a84c" opacity=".7"/><line x1="360" y1="154" x2="370" y2="170" stroke="#c9a84c" stroke-width="3" stroke-linecap="round" opacity=".7"/><line x1="360" y1="154" x2="349" y2="165" stroke="#c9a84c" stroke-width="3" stroke-linecap="round" opacity=".7"/><circle cx="240" cy="40" r="3" fill="#c9a84c" opacity=".6"/><circle cx="340" cy="20" r="2" fill="#c9a84c" opacity=".7"/><circle cx="450" cy="28" r="2" fill="#f5f0e8" opacity=".4"/></svg>',
+
+  crossroads: '<svg viewBox="0 0 680 200" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="skyG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1a1228"/><stop offset="100%" stop-color="#0e0e12"/></linearGradient></defs><rect width="680" height="200" fill="url(#skyG)"/><rect x="0" y="155" width="680" height="45" fill="#14141e"/><polygon points="290,200 390,200 360,100 320,100" fill="#1e1e2e"/><line x1="340" y1="200" x2="340" y2="100" stroke="#c9a84c" stroke-width="1.5" stroke-dasharray="8,8" opacity=".4"/><rect x="280" y="60" width="120" height="28" fill="#1e1e2e" rx="2"/><text x="340" y="79" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#c9a84c" letter-spacing="2" opacity=".9">CROSSROADS</text><rect x="335" y="60" width="6" height="95" fill="#c9a84c" opacity=".8"/><rect x="120" y="90" width="90" height="22" fill="#1c2535" rx="2"/><text x="165" y="105" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#3a6ea5" letter-spacing="2">CHICAGO</text><rect x="470" y="90" width="90" height="22" fill="#1e1528" rx="2"/><text x="515" y="105" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#8a4fc7" letter-spacing="2">MEMPHIS</text><circle cx="340" cy="138" r="7" fill="#f5f0e8" opacity=".9"/><ellipse cx="340" cy="150" rx="6" ry="9" fill="#f5f0e8" opacity=".9"/><circle cx="80" cy="30" r="1" fill="#f5f0e8" opacity=".4"/><circle cx="500" cy="20" r="1" fill="#f5f0e8" opacity=".4"/></svg>',
+
+  memphis_neighborhood: '<svg viewBox="0 0 680 200" xmlns="http://www.w3.org/2000/svg"><rect width="680" height="200" fill="#0e0e12"/><rect x="0" y="155" width="680" height="45" fill="#14141e"/><rect x="240" y="60" width="200" height="90" fill="#1e2238"/><rect x="255" y="45" width="170" height="20" fill="#1e2238"/><rect x="260" y="75" width="25" height="30" fill="#c9a84c" opacity=".35" rx="1"/><rect x="295" y="75" width="25" height="30" fill="#c9a84c" opacity=".25" rx="1"/><rect x="355" y="75" width="25" height="30" fill="#c9a84c" opacity=".3" rx="1"/><rect x="315" y="110" width="50" height="38" fill="#141428" rx="2"/><rect x="290" y="53" width="100" height="14" fill="#8a4fc7" opacity=".5" rx="1"/><text x="340" y="63" text-anchor="middle" font-family="sans-serif" font-size="7" fill="#f5f0e8" opacity=".8" letter-spacing="1">COMMUNITY CENTER</text><rect x="60" y="105" width="70" height="50" fill="#1e1e30"/><polygon points="60,105 130,105 95,75" fill="#252540"/><rect x="85" y="125" width="20" height="30" fill="#141428"/><rect x="550" y="110" width="70" height="45" fill="#1e1e2e"/><polygon points="550,110 620,110 585,82" fill="#22223c"/><circle cx="180" cy="143" r="6" fill="#f5f0e8" opacity=".6"/><ellipse cx="180" cy="153" rx="4" ry="6" fill="#f5f0e8" opacity=".6"/><circle cx="200" cy="144" r="5" fill="#c9a84c" opacity=".5"/></svg>',
+
+  chicago_office: '<svg viewBox="0 0 680 200" xmlns="http://www.w3.org/2000/svg"><rect width="680" height="200" fill="#111118"/><rect x="0" y="170" width="680" height="30" fill="#16161e"/><rect x="20" y="20" width="90" height="140" fill="#0e1520" rx="2"/><rect x="120" y="20" width="90" height="140" fill="#0e1520" rx="2"/><rect x="220" y="20" width="90" height="140" fill="#0e1520" rx="2"/><rect x="320" y="20" width="90" height="140" fill="#101820" rx="2"/><rect x="420" y="20" width="90" height="140" fill="#0e1520" rx="2"/><rect x="520" y="20" width="90" height="140" fill="#0e1520" rx="2"/><rect x="135" y="70" width="80" height="95" fill="#0a1525" opacity=".8"/><rect x="290" y="108" width="100" height="65" fill="#0d1520" rx="3"/><rect x="295" y="120" width="90" height="54" fill="#1a2535" opacity=".8" rx="1"/><line x1="295" y1="128" x2="385" y2="128" stroke="#3a6ea5" stroke-width=".5" opacity=".4"/><line x1="295" y1="136" x2="385" y2="136" stroke="#3a6ea5" stroke-width=".5" opacity=".3"/><line x1="315" y1="120" x2="315" y2="174" stroke="#3a6ea5" stroke-width=".5" opacity=".3"/><line x1="345" y1="120" x2="345" y2="174" stroke="#3a6ea5" stroke-width=".5" opacity=".3"/><rect x="150" y="155" width="380" height="15" fill="#1e1e28" rx="2"/><rect x="160" y="140" width="360" height="16" fill="#22222e" rx="1"/><circle cx="340" cy="108" r="12" fill="#f5f0e8" opacity=".7"/><ellipse cx="340" cy="130" rx="18" ry="14" fill="#f5f0e8" opacity=".6"/><rect x="400" y="145" width="16" height="12" fill="#252535" rx="2"/></svg>',
+
+  atlanta_aerial: '<svg viewBox="0 0 680 200" xmlns="http://www.w3.org/2000/svg"><rect width="680" height="200" fill="#0e0e12"/><rect x="0" y="145" width="680" height="55" fill="#121815"/><ellipse cx="60" cy="148" rx="45" ry="25" fill="#1a2818" opacity=".9"/><ellipse cx="150" cy="150" rx="40" ry="20" fill="#1a2818" opacity=".9"/><ellipse cx="530" cy="150" rx="40" ry="22" fill="#1a2818" opacity=".9"/><ellipse cx="630" cy="147" rx="45" ry="24" fill="#1e3020" opacity=".9"/><rect x="240" y="50" width="35" height="95" fill="#1c2235"/><rect x="285" y="30" width="45" height="115" fill="#1e2238"/><rect x="338" y="45" width="50" height="100" fill="#20243a"/><rect x="395" y="60" width="40" height="85" fill="#1c2035"/><rect x="442" y="75" width="35" height="70" fill="#1e2238"/><rect x="292" y="45" width="4" height="6" fill="#c9a84c" opacity=".5"/><rect x="342" y="55" width="4" height="5" fill="#2d6a4f" opacity=".6"/><rect x="400" y="70" width="4" height="5" fill="#2d6a4f" opacity=".5"/><circle cx="130" cy="8" r="1.2" fill="#f5f0e8" opacity=".5"/><circle cx="560" cy="12" r="1" fill="#f5f0e8" opacity=".4"/></svg>',
+
+  phone_call_dad: '<svg viewBox="0 0 680 180" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="lampG" cx="30%" cy="50%" r="40%"><stop offset="0%" stop-color="#c9a84c" stop-opacity=".12"/><stop offset="100%" stop-color="#c9a84c" stop-opacity="0"/></radialGradient></defs><rect width="680" height="180" fill="#0e0e12"/><rect width="680" height="180" fill="url(#lampG)"/><rect x="480" y="20" width="160" height="130" fill="#0d0f1a" rx="3"/><rect x="484" y="24" width="152" height="122" fill="#080c14" rx="2"/><rect x="490" y="80" width="5" height="40" fill="#c9a84c" opacity=".15"/><rect x="520" y="70" width="6" height="50" fill="#c9a84c" opacity=".12"/><rect x="560" y="75" width="5" height="45" fill="#c9a84c" opacity=".1"/><rect x="600" y="80" width="6" height="40" fill="#c9a84c" opacity=".1"/><rect x="60" y="130" width="280" height="30" fill="#1c1c2e" rx="4"/><rect x="50" y="105" width="30" height="58" fill="#1e1e30" rx="3"/><rect x="290" y="105" width="30" height="58" fill="#1e1e30" rx="3"/><rect x="60" y="105" width="280" height="30" fill="#22223a" rx="3"/><ellipse cx="200" cy="105" rx="22" ry="28" fill="#f5f0e8" opacity=".75"/><circle cx="200" cy="74" r="16" fill="#f5f0e8" opacity=".75"/><rect x="184" y="78" width="26" height="44" fill="#1a1a2e" rx="4"/><rect x="186" y="80" width="22" height="40" fill="#3a6ea5" opacity=".2" rx="3"/><rect x="90" y="80" width="6" height="50" fill="#252535"/><polygon points="75,80 120,80 105,55 90,55" fill="#c9a84c" opacity=".6"/><text x="340" y="70" font-family="serif" font-style="italic" font-size="13" fill="#f5f0e8" opacity=".5">"You sound tired, Moll."</text></svg>',
+
+  wedding_moment: '<svg viewBox="0 0 680 200" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="wedGlow" cx="50%" cy="60%" r="45%"><stop offset="0%" stop-color="#c9a84c" stop-opacity=".2"/><stop offset="100%" stop-color="#c9a84c" stop-opacity="0"/></radialGradient></defs><rect width="680" height="200" fill="#0e0e12"/><rect width="680" height="200" fill="url(#wedGlow)"/><path d="M 240 180 L 240 80 Q 340 20 440 80 L 440 180" fill="none" stroke="#c9a84c" stroke-width="2" opacity=".5"/><circle cx="340" cy="22" r="6" fill="#c9a84c" opacity=".5"/><rect x="0" y="175" width="680" height="25" fill="#14141e"/><circle cx="325" cy="120" r="12" fill="#f5f0e8" opacity=".9"/><path d="M 315 132 Q 310 170 305 180 L 345 180 Q 340 170 335 132 Z" fill="#f5f0e8" opacity=".85"/><circle cx="360" cy="120" r="11" fill="#c9a84c" opacity=".8"/><rect x="350" y="131" width="22" height="48" fill="#c9a84c" opacity=".7" rx="2"/><ellipse cx="130" cy="168" rx="90" ry="15" fill="#252535" opacity=".5"/><ellipse cx="550" cy="168" rx="90" ry="15" fill="#252535" opacity=".5"/><circle cx="280" cy="50" r="2" fill="#c9a84c" opacity=".4"/><circle cx="400" cy="48" r="1.5" fill="#f5f0e8" opacity=".3"/></svg>',
+
+  cio_office: '<svg viewBox="0 0 680 200" xmlns="http://www.w3.org/2000/svg"><rect width="680" height="200" fill="#0e0e12"/><rect x="0" y="160" width="680" height="40" fill="#16161e"/><rect x="0" y="0" width="680" height="160" fill="#080c14"/><rect x="180" y="40" width="35" height="110" fill="#12182e" opacity=".8"/><rect x="230" y="25" width="50" height="125" fill="#161a3a" opacity=".9"/><rect x="290" y="38" width="55" height="115" fill="#161a3c" opacity=".9"/><rect x="355" y="48" width="42" height="105" fill="#141838" opacity=".8"/><rect x="235" y="48" width="4" height="6" fill="#c9a84c" opacity=".5"/><rect x="295" y="55" width="4" height="5" fill="#2d6a4f" opacity=".6"/><rect x="360" y="65" width="4" height="5" fill="#c9a84c" opacity=".45"/><rect x="100" y="148" width="480" height="14" fill="#1c1c2e" rx="2"/><rect x="110" y="132" width="460" height="18" fill="#22223a" rx="2"/><rect x="280" y="108" width="120" height="38" fill="#0d1520" rx="3"/><rect x="283" y="111" width="114" height="32" fill="#3a6ea5" opacity=".15" rx="2"/><circle cx="340" cy="100" r="14" fill="#f5f0e8" opacity=".85"/><rect x="322" y="114" width="36" height="24" fill="#f5f0e8" opacity=".8" rx="2"/><rect x="280" y="148" width="120" height="10" fill="#c9a84c" opacity=".15" rx="1"/><text x="340" y="156" text-anchor="middle" font-family="sans-serif" font-size="6" fill="#c9a84c" opacity=".5" letter-spacing="1">CHIEF INVESTMENT OFFICER</text></svg>',
+
+  retirement_morning: '<svg viewBox="0 0 680 200" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="dawnG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1a2010"/><stop offset="40%" stop-color="#2d3818"/><stop offset="100%" stop-color="#0e0e12"/></linearGradient><radialGradient id="sunG" cx="60%" cy="30%" r="35%"><stop offset="0%" stop-color="#c9a84c" stop-opacity=".25"/><stop offset="100%" stop-color="#c9a84c" stop-opacity="0"/></radialGradient></defs><rect width="680" height="200" fill="url(#dawnG)"/><rect width="680" height="200" fill="url(#sunG)"/><rect x="350" y="100" width="30" height="80" fill="#1a2018" opacity=".6"/><rect x="390" y="85" width="40" height="95" fill="#1c2218" opacity=".6"/><rect x="440" y="95" width="28" height="85" fill="#1a2018" opacity=".5"/><ellipse cx="60" cy="170" rx="60" ry="35" fill="#1a2e14" opacity=".9"/><ellipse cx="150" cy="165" rx="50" ry="30" fill="#1e3418" opacity=".9"/><ellipse cx="600" cy="172" rx="55" ry="30" fill="#1a2e14" opacity=".8"/><rect x="0" y="155" width="340" height="45" fill="#141a10"/><rect x="0" y="150" width="340" height="8" fill="#1a2214"/><line x1="20" y1="150" x2="320" y2="150" stroke="#252e1e" stroke-width="2"/><rect x="60" y="128" width="40" height="24" fill="#1e2818" rx="2"/><rect x="55" y="120" width="50" height="12" fill="#22301c" rx="2"/><rect x="150" y="128" width="40" height="24" fill="#1e2818" rx="2"/><rect x="145" y="120" width="50" height="12" fill="#22301c" rx="2"/><circle cx="80" cy="118" r="9" fill="#f5f0e8" opacity=".7"/><ellipse cx="80" cy="132" rx="12" ry="10" fill="#f5f0e8" opacity=".65"/><circle cx="170" cy="118" r="9" fill="#c9a84c" opacity=".6"/><ellipse cx="170" cy="132" rx="11" ry="10" fill="#c9a84c" opacity=".55"/><path d="M 290 55 Q 295 50 300 55" fill="none" stroke="#f5f0e8" stroke-width="1" opacity=".3"/><path d="M 310 45 Q 316 39 322 45" fill="none" stroke="#f5f0e8" stroke-width="1" opacity=".25"/></svg>'
+};
+
+// ── VILLAINS ──
+var VILLAINS = {
+  stupid: {title:'THE LIE SURFACES', quote:'"You\'re not smart enough for this room.\nThey\'ll figure it out eventually.\nYou\'ve been lucky — that\'s all it is."\n\nThe thought sits heavy. Then, underneath:\nYou\'ve been working. That\'s not the same as luck.'},
+  right_decision: {title:'THE PERFECTIONISM TRAP', quote:'"What if this is the wrong one?\nYou can\'t undo it. You can\'t know.\nWhat if you ruin everything by picking wrong?"\n\nBut she knows: waiting is also a choice.\nAnd she\'s already paid that cost before.'},
+  burnout: {title:'THE BODY SPEAKS', quote:'"You can\'t keep this pace.\nSomething is going to break.\nYou\'re already forgetting things.\nYou haven\'t slept a full night in weeks."\n\nShe drinks the coffee anyway.\nTwelve more slides to go.'}
+};
+
+// ── DAD SCENES ──
+var DAD = {
+  dad_detroit_1: {
+    tag:'DAD · DETROIT', title:'Sunday Call',
+    desc:'Your dad calls on a Sunday. He\'s asking how the job is going, but what he\'s really asking is: are you okay.',
+    quote:'"You sound tired, Moll."\n\nYou tell him you\'re fine. He\'s quiet.\n\n"The people who say they\'re fine the fastest are usually the ones who most need someone to push back on that. You don\'t have to have everything figured out. But \'fine\' isn\'t an answer either."',
+    choices:[
+      {tag:'TELL HIM THE TRUTH', text:'You say you\'re exhausted and a little scared you\'re not as good as you thought.', result:'He doesn\'t fix it. He just stays on the phone. You feel slightly less alone.', deltas:{conf:8,rel:10,body:6}},
+      {tag:'KEEP THE WALL UP', text:'You say you\'re fine — but slower. You both know what that means.', result:'He lets you have it. He\'ll ask again next week. He always does.', deltas:{conf:2,rel:4}},
+      {tag:'CHANGE THE SUBJECT', text:'You deflect. He talks about the garden. It\'s actually what you both needed.', result:'You hang up lighter than you expected.', deltas:{conf:4,rel:8,body:8}}
+    ]
+  },
+  dad_fork_advice: {
+    tag:'DAD · THE CROSSROADS', title:'He Knows Something\'s Coming',
+    desc:'Before you\'ve said a word about the offers, Dad calls. He says he had a feeling.',
+    quote:'"When I was your age I took the safer job because it felt responsible. And it was. But there was another one — smaller outfit, doing work I actually believed in — and I told myself I\'d get back to that kind of thing later."\n\nHe pauses.\n\n"Later has a way of becoming never. That\'s all I\'m saying."',
+    choices:[
+      {tag:'ASK HIM WHAT HE\'D DO', text:'"What would you do, Dad?"\n\n"I\'d make a list. Then ignore it and do whatever I couldn\'t stop thinking about at 2am."', result:'You know which one keeps you up. You haven\'t admitted it yet.', deltas:{conf:10,rel:12}},
+      {tag:'TELL HIM ABOUT BOTH OFFERS', text:'You walk him through both. He listens all the way through.', result:'"Neither one is wrong, Moll. That\'s what makes it hard."', deltas:{conf:6,rel:10,body:4}},
+      {tag:'JUST LISTEN', text:'You let him talk. You take notes on a napkin.', result:'The napkin ends up on your desk for a week.', deltas:{conf:8,rel:8,body:5}}
+    ]
+  },
+  dad_mid_path: {
+    tag:'DAD · CHECK-IN', title:'He Calls Because He Sensed It',
+    desc:'Six months into your second city. You haven\'t called home in three weeks. He calls first.',
+    quote:'"I don\'t need a full report. I just want to know one true thing about how it\'s going."',
+    choices:[
+      {tag:'TELL HIM THE ONE TRUE THING', text:'You tell him you\'re doing well at work and struggling privately and you\'re not sure which is winning.', result:'"That\'s called being alive," he says. "You\'re doing it right."', deltas:{conf:10,rel:14,body:8}},
+      {tag:'GIVE HIM THE GOOD VERSION', text:'You tell him about the wins.', result:'He believes you. You love him for that. You also feel alone in the part you didn\'t say.', deltas:{conf:4,rel:6,body:-3}},
+      {tag:'ASK HOW HE\'S DOING', text:'You turn it around. He talks about the house, the neighbor\'s dog.', result:'Normal life. His voice. Nothing at stake. You needed this.', deltas:{conf:5,rel:10,body:10}}
+    ]
+  },
+  dad_atlanta_eve: {
+    tag:'DAD · EVE OF ATLANTA', title:'The Night Before',
+    desc:'You\'re leaving for Atlanta in the morning. You can\'t sleep. You call him at 11pm. He picks up on the second ring.',
+    quote:'"You nervous?"\n\n"Yes."\n\n"Good. That means it matters. I\'d be worried if you weren\'t."\n\n"You\'ve been preparing for this since you were the kid who reorganized my toolbox without being asked."',
+    choices:[
+      {tag:'LET YOURSELF FEEL IT', text:'You let him be your dad for twenty minutes.', result:'You sleep four hours. It\'s enough. You board the flight feeling like yourself.', deltas:{conf:14,rel:16,body:8}},
+      {tag:'LAUGH IT OFF', text:'"Dad, I\'m fine. Go to sleep." Warmly. He lets you go.', result:'You lie in the dark thinking you should have stayed on longer.', deltas:{conf:6,rel:8,body:2}},
+      {tag:'ASK HIM TO STAY ON', text:'You ask him to keep talking about anything. He talks about the garden. You\'re asleep in twelve minutes.', result:'He stays on twenty more minutes after, listening to your breathing, before he hangs up.', deltas:{conf:12,rel:20,body:12}}
+    ]
+  },
+  dad_late: {
+    tag:'DAD · LATER YEARS', title:'He\'s Slower Now',
+    desc:'The calls are different now — shorter, warmer, more careful. He asks about the kids by name and gets their ages right.',
+    quote:'"I\'ve been thinking about legacy lately. Not the big-L kind. Just — what do people remember?\n\nI think it\'s just whether you were present. Whether people felt like you were really there. The rest is noise."',
+    choices:[
+      {tag:'TELL HIM WHAT HE\'S MEANT TO YOU', text:'You say it plainly — that he showed up. That it shaped everything.', result:'"I know, Moll. Me too." That\'s all. It\'s enough.', deltas:{conf:8,rel:20,body:6}},
+      {tag:'LISTEN AND SIT WITH IT', text:'You don\'t say anything big. You just let him know you heard him.', result:'The call ends simply. You hold the phone for a minute after.', deltas:{conf:5,rel:14,body:5}},
+      {tag:'CHANGE THE SUBJECT', text:'You ask about the garden. You both know what you avoided.', result:'Easier this way. You file the harder conversation for next time.', deltas:{conf:3,rel:8,body:3}}
+    ]
+  }
+};
+
+// ── LOVE EVENTS ──
+var LOVE = {
+  marcus_meet: {
+    id:'marcus_meet', age:24, type:'love', illus:'marathon_finish',
+    tag:'YEAR THREE · DETROIT', title:'Marathon Monday',
+    desc:'Detroit Free Press Marathon. You finish in 4:12. A fellow runner falls in step at the finish chute — warm, thoughtful, a little quieter than you expected. His name is Marcus. He asks if you want to get coffee.',
+    choices:[
+      {tag:'YES — NOW', text:'You go still sweaty. Two hours later you\'re still talking.', result:'It\'s not instant fireworks. It builds slowly, the way real things do.', setPartner:{p:'marcus',n:'Marcus'}, deltas:{conf:5,rel:20,body:5}},
+      {tag:'RAIN CHECK', text:'You ask if you can text him this week.', result:'You text Thursday. He responds in three minutes. It starts there.', setPartner:{p:'marcus',n:'Marcus'}, deltas:{conf:4,rel:14,body:8}},
+      {tag:'NOT TODAY', text:'You give a warm no and head home.', result:'He\'s gone. The what-if visits but doesn\'t ruin you.', deltas:{conf:2,body:10,rel:-4}}
+    ]
+  },
+  darius_meet: {
+    id:'darius_meet', age:27, type:'love', illus:'chicago_office',
+    tag:'A DIFFERENT CONNECTION', title:'The One Who Noticed First',
+    desc:'At a cross-firm industry dinner, a real estate attorney named Darius sits across from you. He\'s read your work — he quotes a process memo you wrote back to you. It\'s the most seen you\'ve felt in months.',
+    choices:[
+      {tag:'GIVE HIM YOUR NUMBER', text:'You write it on a card. He texts that same night.', result:'He\'s attentive in a way you didn\'t know you were missing.', setPartner:{p:'darius',n:'Darius'}, deltas:{conf:10,rel:18,body:5}},
+      {tag:'KEEP IT PROFESSIONAL', text:'LinkedIn only. You think about him on the train home.', result:'He follows up two weeks later with a coffee ask. You say yes.', setPartner:{p:'darius',n:'Darius'}, deltas:{conf:6,rel:12,body:3}},
+      {tag:'NOT READY', text:'The attention is good. The timing isn\'t.', result:'You exchange cards. Nothing more. The door stays open.', deltas:{conf:4,rel:4,body:4}}
+    ]
+  },
+  jordan_meet: {
+    id:'jordan_meet', age:32, type:'love', city:'Atlanta', illus:'atlanta_aerial',
+    tag:'YEAR TEN · SOMEONE NEW', title:'The Landscape Architect',
+    desc:'A community design charrette in Vine City. A landscape architect named Jordan is presenting how green infrastructure can anchor neighborhood identity. He\'s precise and passionate, and when he pushes back on your firm\'s parking assumptions, he\'s right. You tell him so after.',
+    choices:[
+      {tag:'ASK HIM TO COFFEE', text:'You say you\'d like to continue the conversation outside this room. He agrees immediately.', result:'The coffee becomes a three-hour walk through the neighborhood. You didn\'t expect this.', setPartner:{p:'jordan',n:'Jordan'}, deltas:{conf:8,rel:20,body:6}},
+      {tag:'EXCHANGE CARDS', text:'He emails two days later about a design question. There\'s something else in the email.', result:'You answer the question. You also answer the something else.', setPartner:{p:'jordan',n:'Jordan'}, deltas:{conf:6,rel:14,body:4}},
+      {tag:'ADMIRE THE WORK AND MOVE ON', text:'You tell him the presentation was strong. You mean it professionally.', result:'He thanks you. You go home thinking about the parking slide more than you expected.', deltas:{conf:4,rel:4}}
+    ]
+  },
+  marcus_strain: {
+    id:'marcus_strain', age:29, type:'love',
+    tag:'THE DISTANCE', title:'The Conversation You\'ve Both Been Avoiding',
+    desc:'Marcus says he needs to talk. You\'ve felt it building for months — the quiet that isn\'t peace, the politeness that replaced intimacy. He\'s not angry. He\'s tired. That\'s harder.',
+    choices:[
+      {tag:'FIGHT FOR IT', text:'You tell him you\'ve been coasting on autopilot and that\'s on you. You ask if he\'ll try with you.', result:'He says yes. Eight months of work nobody outside sees. The relationship survives. More honest now.', marcusHealth:30, deltas:{conf:6,rel:16,body:-6}},
+      {tag:'LET IT END WITH GRACE', text:'You sit with the truth together. It\'s over. You end it the way you started — with honesty.', result:'You mourn it longer than you expected. He was a good man. The distance cost too much.', endRelationship:true, deltas:{conf:-8,rel:-20,body:-10}},
+      {tag:'ASK FOR SIX MONTHS', text:'You\'re not ready to decide. He agrees, not knowing what to do with it.', result:'Six months later you have the same conversation.', marcusHealth:-10, deltas:{conf:-4,rel:-8,body:-5}}
+    ]
+  },
+  marriage_proposal: {
+    id:'marriage_proposal', type:'love', illus:'wedding_moment',
+    tag:'THE QUESTION', title:'He Asks',
+    desc:'It happens on a Tuesday — not dramatically. Just the two of you. He says: I want this to be the rest of my life. You already knew. You both just needed someone to say it first.',
+    choices:[
+      {tag:'YES — ALL OF IT', text:'Yes. The city logistics, the career complications, all of it.', result:'You are married. Quieter and larger than you expected at the same time.', doMarriage:true, deltas:{conf:8,rel:28,body:6}},
+      {tag:'YES — BUT SLOWLY', text:'Yes to the person, more time on the plan. He agrees.', result:'Engaged for eighteen months. The slow version has its own beauty.', doMarriage:true, deltas:{conf:5,rel:20,body:4}}
+    ]
+  }
+};
+
+// ── MAIN EVENTS ──
+var EVENTS = [
+  // DETROIT
+  {id:'detroit_open', city:'Detroit', age:22, illus:'detroit_skyline', tag:'DETROIT · YEAR ONE', title:'The Stretch Project',
+    desc:'Your first month at a mid-size Detroit developer. A senior PM offers you an unofficial stretch role — managing site logistics on a mixed-use renovation. No extra pay. Sixty-hour weeks through December, during a period you planned to use to finally get your knee back in shape.',
+    note:'There\'s no version of this that doesn\'t cost something.',
+    choices:[
+      {tag:'TAKE IT — CANCEL PT', text:'You say yes. You stop running. The work is good and visible.', result:'By Q3 your director notices you. By December your knee is worse and you\'ve started waking at 3am.', salaryOverride:{amount:70000,label:'Junior Analyst'}, deltas:{conf:10,wealth:5,rel:5,body:-14,meaning:6}},
+      {tag:'TAKE IT — PROTECT TWO NIGHTS', text:'You negotiate: gone by 6:30 Tuesdays and Thursdays for PT.', result:'Your director thinks you\'re "selective." That turns out to be complicated — and not entirely wrong.', salaryOverride:{amount:70000,label:'Junior Analyst'}, deltas:{conf:5,rel:3,body:-4,wealth:3,meaning:10}},
+      {tag:'PASS', text:'You decline. You keep your schedule and your pace.', result:'You watch someone else get the visibility. He\'s not better than you. That\'s the part that stings.', salaryOverride:{amount:70000,label:'Junior Analyst'}, deltas:{conf:-8,body:5,rel:-2,meaning:-4}}
+    ]},
+  {id:'dad_detroit_1_ev', isDad:true, dadId:'dad_detroit_1', city:'Detroit', age:23, illus:'phone_call_dad'},
+  {id:'detroit_mixer', city:'Detroit', age:23, tag:'YEAR TWO · DETROIT', title:'The Industry Mixer',
+    desc:'A Bedrock Detroit happy hour. Four hours of sleep this week. Across the room: a senior acquisitions director — exactly the career you want. You\'re also just exhausted.',
+    choices:[
+      {tag:'GO OVER ANYWAY', text:'You walk over. Not at your best. The conversation is okay. You get her card.', villain:'stupid', result:'She emails two weeks later. You\'ll never know what she thought, but she reached out.', deltas:{conf:6,rel:12,body:-6}},
+      {tag:'GO HOME EARLY', text:'You decide you\'re not in the right state. LinkedIn follow-up in the morning.', result:'She accepts. You get a coffee meeting eventually. You slept eight hours.', deltas:{conf:3,rel:6,body:10}},
+      {tag:'STAY AND DRINK TOO MUCH', text:'You stay. Get nervous. Drink more than you meant to.', result:'She doesn\'t follow up. You spend three days reconstructing the night.', deltas:{conf:-10,rel:-5,body:-12}}
+    ]},
+  {id:'detroit_review', city:'Detroit', age:23, tag:'YEAR TWO · RAISE', title:'Annual Review',
+    desc:'Merit raise. Manager says it\'s final. You know it\'s low. Your instinct says don\'t rock the boat. Your research says otherwise.',
+    choices:[
+      {tag:'NEGOTIATE', text:'You ask with a prepared case. He bumps it $1K.', result:'$74K. The dollar difference is small. The act of asking is not.', salaryOverride:{amount:74000,label:'Analyst II'}, deltas:{conf:10,wealth:4,rel:-4,meaning:4}},
+      {tag:'ACCEPT AND SIGN', text:'You thank him and sign.', result:'$73K. You find out later a male colleague earns $77K.', salaryOverride:{amount:73000,label:'Analyst II'}, deltas:{conf:-6,wealth:2,body:-5,meaning:-6}},
+      {tag:'ACCEPT — AND START LOOKING', text:'You accept graciously. You update your resume that night.', result:'Nothing comes immediately. But something shifts. You stop waiting for fairness.', salaryOverride:{amount:73000,label:'Analyst II'}, deltas:{conf:8,wealth:2,rel:2,meaning:2}}
+    ]},
+  {id:'detroit_promotion', city:'Detroit', age:24, tag:'YEAR THREE · PROMOTION', title:'Senior Analyst Offer',
+    desc:'Your director taps you for Senior Analyst. The scope means giving up site visits — the parts you love — for more spreadsheet, less city.',
+    choices:[
+      {tag:'ACCEPT — ALL OF IT', text:'You take everything.', result:'The spreadsheets multiply. The money makes it easier not to think about that.', salaryOverride:{amount:82000,label:'Senior Analyst'}, deltas:{conf:8,wealth:14,rel:3,body:-8,meaning:-8}},
+      {tag:'ACCEPT — NEGOTIATE ONE SITE', text:'You keep one active project in your portfolio.', result:'You stretch thin for a year. The site work fades anyway. But you tried.', salaryOverride:{amount:82000,label:'Senior Analyst'}, deltas:{conf:6,wealth:10,body:-12,rel:5,meaning:8}},
+      {tag:'DECLINE — STAY IN THE FIELD', text:'You\'re not ready to leave the field. The offer doesn\'t return for eight months.', result:'Eight months later it returns at $85K. You lost time. You gained something harder to name.', salaryOverride:{amount:85000,label:'Senior Analyst'}, deltas:{conf:10,wealth:6,body:8,rel:2,meaning:14}}
+    ]},
+  {id:'dad_fork_ev', isDad:true, dadId:'dad_fork_advice', city:'Detroit', age:25, illus:'phone_call_dad'},
+  {id:'the_fork', city:'Detroit', age:25, isFork:true, illus:'crossroads',
+    tag:'THE CROSSROADS', title:'Two Offers. Two Different Lives.',
+    desc:'Two offers arrive the same week. Chicago is institutional — bigger capital, faster track, a title that opens rooms. Memphis is a community development firm doing Bedrock-caliber work in neighborhoods that have been waiting decades for someone with resources and intention.\n\nBoth are real. Neither is wrong. That\'s what makes it hard.'},
+
+  // CHICAGO PATH
+  {id:'chi_arrival', city:'Chicago', path:'chicago', age:26, illus:'chicago_office', tag:'ARRIVAL · CHICAGO', title:'New Firm, New Pace',
+    desc:'First month. Institutional pace — faster, more political. You\'re used to being the most prepared. Here you\'re not sure.',
+    choices:[
+      {tag:'SPRINT — PROVE YOURSELF', text:'First in, last out. Reputation built fast.', villain:'burnout', result:'High-potential by month three. Stress injury by month four.', salaryOverride:{amount:94000,label:'Senior PM'}, deltas:{conf:14,wealth:5,rel:3,body:-18,meaning:-10}},
+      {tag:'BUILD SLOWLY', text:'You set up your apartment. Find a running route. Work hard but hold your margins.', result:'Progress slower to show. You feel more like yourself. Both true at once.', salaryOverride:{amount:94000,label:'Senior PM'}, deltas:{conf:6,rel:5,body:8,wealth:2,meaning:6}},
+      {tag:'LEAN ON YOUR PARTNER MORE', text:'You let them carry more right now.', result:'You find your footing at work. The imbalance at home shows up in year two.', salaryOverride:{amount:94000,label:'Senior PM'}, deltas:{conf:9,wealth:4,rel:-10,body:4,meaning:2}}
+    ]},
+  {id:'dad_mid_chi', isDad:true, dadId:'dad_mid_path', city:'Chicago', path:'chicago', age:27, illus:'phone_call_dad'},
+  {id:'chi_visibility', city:'Chicago', path:'chicago', age:27, tag:'YEAR FIVE · ATTRIBUTION', title:'The Visibility Problem',
+    desc:'A male colleague — less experienced, louder — is getting credit for work that overlaps yours. The slow erosion of attribution that happens when you assume good work announces itself.',
+    choices:[
+      {tag:'DOCUMENT AND SURFACE YOUR WORK', text:'Weekly impact note to your director. Ask to present at the next investor meeting.', result:'Your director starts citing you in rooms you\'re not in. Three months to shift.', deltas:{conf:12,wealth:5,rel:-5,body:-4,meaning:6}},
+      {tag:'ADDRESS HIM DIRECTLY', text:'A direct, professional conversation. He\'s defensive. Strange air for weeks.', result:'Attribution improves slightly. The relationship never recovers. You\'re not sure you care.', deltas:{conf:10,rel:-10,body:-6,wealth:3,meaning:8}},
+      {tag:'LET IT GO', text:'You decide the political energy isn\'t worth it.', villain:'stupid', result:'The injustice sits in your chest at low volume for the rest of your time here.', deltas:{conf:-8,wealth:2,body:-10,rel:5,meaning:-12}}
+    ]},
+  {id:'chi_raise', city:'Chicago', path:'chicago', age:27, tag:'YEAR SIX · RAISE', title:'First Chicago Review',
+    desc:'Strong reviews. $118K offered. Market rate is $125–130K. You have leverage and a low energy level.',
+    choices:[
+      {tag:'NEGOTIATE HARD', text:'Three conversations. $124K.', result:'You get the number. Director frostier for a quarter.', salaryOverride:{amount:124000,label:'Senior PM / Associate'}, deltas:{conf:10,wealth:16,rel:-6,body:-5,meaning:4}},
+      {tag:'COUNTER ONCE', text:'Ask for $122K. He agrees to $120K.', result:'$120K. You feel okay about how you showed up.', salaryOverride:{amount:120000,label:'Senior PM / Associate'}, deltas:{conf:8,wealth:14,meaning:4}},
+      {tag:'ACCEPT', text:'$118K. You\'re tired.', result:'Clean. Resentment arrives later, quietly.', salaryOverride:{amount:118000,label:'Senior PM / Associate'}, deltas:{conf:-4,wealth:12,rel:4,body:4,meaning:-6}}
+    ]},
+  {id:'chi_principal', city:'Chicago', path:'chicago', age:28, tag:'YEAR SIX · PROMOTION', title:'Principal Track',
+    desc:'Your VP offers Principal — more money, visibility, two weeks travel a month.',
+    choices:[
+      {tag:'ACCEPT — TELL PARTNER IMMEDIATELY', text:'You tell them that night. They become your anchor.', result:'The work gets harder. You don\'t do it alone.', salaryOverride:{amount:130000,label:'Principal Analyst'}, deltas:{conf:8,wealth:10,rel:18,body:-8,meaning:6}},
+      {tag:'ACCEPT — MANAGE IT ALONE', text:'You take it and manage the complications solo.', result:'Six weeks handling two enormous things alone. The promotion is real. The loneliness is too.', salaryOverride:{amount:130000,label:'Principal Analyst'}, deltas:{conf:10,wealth:12,rel:-8,body:-14,meaning:-4}},
+      {tag:'ASK FOR TWO WEEKS', text:'You need time to think. She\'s surprised but agrees.', result:'You use the weeks to understand what you actually want.', salaryOverride:{amount:130000,label:'Principal Analyst'}, deltas:{conf:5,wealth:6,rel:4,body:5,meaning:10}}
+    ]},
+  {id:'chi_baby', city:'Chicago', path:'chicago', age:28, lifeGate:'married', tag:'YEAR SEVEN · CHICAGO', title:'The Pink Line',
+    desc:'You\'re pregnant. Two acquisitions and a promotion review. The exhaustion is a physical fact. The joy is a different kind of physical fact.',
+    choices:[
+      {tag:'STAY FULLY VISIBLE', text:'You tell your director early, set expectations, arrange a deputy.', result:'You return at five months, part remote.', addChild:{name:'Mary'}, deltas:{conf:9,wealth:4,rel:12,body:-16}},
+      {tag:'MANAGE IT QUIETLY', text:'You tell no one until you have to. You work your normal pace. You do not feel normal.', result:'When you finally disclose, your director is kind. You wish you\'d told her sooner.', addChild:{name:'Mary'}, deltas:{conf:4,wealth:5,rel:-4,body:-20}},
+      {tag:'TAKE FULL LEAVE', text:'Six months. Rest.', result:'The gap shows up in trajectory later. The months with Mary don\'t.', addChild:{name:'Mary'}, deltas:{conf:-5,wealth:-8,rel:14,body:10}}
+    ]},
+  {id:'chi_vp', city:'Chicago', path:'chicago', age:29, tag:'YEAR EIGHT · VP', title:'VP Track',
+    desc:'Youngest in firm history. Condition: Midwest portfolio — more travel while your child is a toddler and your partner is starting to look tired in a way they don\'t talk about.',
+    choices:[
+      {tag:'ACCELERATE', text:'You build the plan. Execute. You are gone a lot.', result:'VP in 15 months. You miss things you can\'t name but feel clearly.', salaryOverride:{amount:140000,label:'VP Track'}, deltas:{conf:14,wealth:14,rel:-16,body:-12,meaning:-10}},
+      {tag:'NEGOTIATE TRAVEL CAP', text:'Three nights max per trip. Director isn\'t happy. You hold the line.', result:'VP in 24 months. You were home for the first real words.', salaryOverride:{amount:140000,label:'VP Track'}, deltas:{conf:10,wealth:10,rel:6,body:-5,meaning:8}},
+      {tag:'ASK FOR ONE MORE YEAR', text:'You ask for the next cycle.', result:'You lose the window. A different path opens that fits better.', deltas:{conf:-6,wealth:4,rel:12,body:8,meaning:12}}
+    ]},
+  {id:'chi_to_atl', city:'Chicago', path:'chicago', age:30, tag:'YEAR NINE · THE CALL', title:'Atlanta Calls from Chicago',
+    desc:'Jamestown Properties. A warm intro from a conference contact. Senior Associate, Atlanta. The firm you wrote down at 23.',
+    villain:'right_decision',
+    choices:[
+      {tag:'APPLY — FIGURE THE REST OUT', text:'Strong package. You don\'t tell your partner until round two.', result:'You get the offer. The conversation is the hardest thing you\'ve done in years.', salaryOverride:{amount:195000,label:'Senior Associate, Jamestown'}, deltas:{conf:14,wealth:30,rel:-14,body:-8,meaning:14}},
+      {tag:'APPLY — TELL PARTNER IMMEDIATELY', text:'You tell them the night you apply.', result:'Slower process, easier emotionally.', salaryOverride:{amount:195000,label:'Senior Associate, Jamestown'}, deltas:{conf:12,wealth:28,rel:8,body:-4,meaning:14}},
+      {tag:'WAIT ONE MORE YEAR', text:'Timing isn\'t right.', result:'The role goes to someone else. Jamestown reaches back 26 months later.', deltas:{conf:-8,rel:8,body:6,meaning:-6}}
+    ]},
+
+  // MEMPHIS PATH
+  {id:'mem_arrival', city:'Memphis', path:'memphis', age:26, illus:'memphis_neighborhood', tag:'ARRIVAL · MEMPHIS', title:'For More Than Profit',
+    desc:'First week. Neighborhood trust meetings, not investor decks. The stakes feel smaller and larger at the same time.',
+    choices:[
+      {tag:'IMMERSE FULLY', text:'Every community meeting, every site walk. You take the bus routes residents take.', result:'You understand these neighborhoods in a way that will inform everything for the next decade.', salaryOverride:{amount:78000,label:'Project Associate'}, deltas:{conf:8,rel:14,body:-10,wealth:-4,meaning:20}},
+      {tag:'FOCUS ON THE DEALS', text:'Let the project work be your entry point.', result:'Strong output year one. Community partners take longer to trust you.', salaryOverride:{amount:78000,label:'Project Associate'}, deltas:{conf:10,wealth:5,rel:5,body:-4,meaning:10}},
+      {tag:'QUESTION YOUR CHOICE', text:'You spend the first month comparing to Chicago.', villain:'right_decision', result:'Eventually you stop. The work pulls you back in.', salaryOverride:{amount:78000,label:'Project Associate'}, deltas:{conf:-6,rel:4,body:-8,meaning:-8}}
+    ]},
+  {id:'dad_mid_mem', isDad:true, dadId:'dad_mid_path', city:'Memphis', path:'memphis', age:27, illus:'phone_call_dad'},
+  {id:'mem_mission_tax', city:'Memphis', path:'memphis', age:27, tag:'YEAR FIVE · THE MISSION TAX', title:'What Mission Work Actually Costs',
+    desc:'You\'ve been passed over for a raise you earned. "Funding is constrained." Said with the weight of someone who believes the mission should compensate for the gap.',
+    choices:[
+      {tag:'PUSH BACK WITH DATA', text:'Market comparables, your output, the firm\'s recent grant success.', result:'Partial raise. A reputation for "knowing your worth" — which in mission work reads either way.', salaryOverride:{amount:84000,label:'Senior Associate'}, deltas:{conf:12,wealth:8,rel:-5,body:-4,meaning:6}},
+      {tag:'ACCEPT — FOR NOW', text:'You take the mission framing.', result:'The habit of accepting less because the work matters is one that compounds.', deltas:{conf:-6,rel:5,body:-6,meaning:-10}},
+      {tag:'LOOK WHILE STAYING PRESENT', text:'Quiet feelers. Full effort here. You\'re not leaving — you\'re not waiting.', result:'A better offer surfaces in eight months. You use it to negotiate up.', salaryOverride:{amount:86000,label:'Senior Associate'}, deltas:{conf:10,wealth:10,rel:2,body:-3,meaning:4}}
+    ]},
+  {id:'mem_promotion', city:'Memphis', path:'memphis', age:28, tag:'YEAR SIX · MEMPHIS', title:'Project Director Offer',
+    desc:'You\'d oversee three active neighborhoods. At least three more years in Memphis. You\'ve started feeling the ceiling of what this firm can teach you.',
+    choices:[
+      {tag:'ACCEPT — THIS ISN\'T FINISHED', text:'You stay and build something real.', result:'The neighborhoods you touched still show up in your portfolio a decade later. So does the salary gap.', salaryOverride:{amount:92000,label:'Project Director'}, deltas:{conf:10,wealth:4,rel:12,body:-6,meaning:16}},
+      {tag:'ACCEPT — WITH TRANSITION CLAUSE', text:'Two years, then mutual decision.', result:'They agree. You train your replacement while doing the job.', salaryOverride:{amount:92000,label:'Project Director'}, deltas:{conf:12,wealth:6,rel:10,body:-10,meaning:12}},
+      {tag:'DECLINE — START PLANNING EXIT', text:'Three or more years isn\'t something you can commit to.', result:'You leave with respect intact. The exit takes four months.', deltas:{conf:8,wealth:2,rel:5,body:6,meaning:2}}
+    ]},
+  {id:'mem_baby', city:'Memphis', path:'memphis', age:28, lifeGate:'married', tag:'YEAR SIX · MEMPHIS', title:'The Pink Line',
+    desc:'You\'re pregnant. The Memphis firm has no formal maternity policy. You\'ll be negotiating this in real time.',
+    choices:[
+      {tag:'WRITE THE POLICY YOURSELF', text:'You propose the terms you want.', result:'You set the precedent for every woman who comes after you at this firm.', addChild:{name:'John'}, deltas:{conf:14,wealth:2,rel:10,body:-12}},
+      {tag:'TAKE WHAT\'S OFFERED', text:'Three months, part-time return.', result:'You come back before you\'re ready. You don\'t say this out loud for a long time.', addChild:{name:'John'}, deltas:{conf:4,wealth:4,rel:8,body:-18}},
+      {tag:'TAKE FULL TIME — RENEGOTIATE AFTER', text:'Leave cleanly. Deal with the policy on the other side.', result:'Messy but rested. You do it from a position of clarity.', addChild:{name:'John'}, deltas:{conf:8,wealth:-4,rel:12,body:8}}
+    ]},
+  {id:'mem_to_atl', city:'Memphis', path:'memphis', age:30, tag:'YEAR EIGHT · THE CALL', title:'Atlanta Calls from Memphis',
+    desc:'Jamestown Properties. The contact saw your Memphis work cited in a ULI report. Senior Associate with a community mandate already built in.',
+    villain:'right_decision',
+    choices:[
+      {tag:'APPLY — YOUR WORK SPEAKS', text:'Your portfolio does more than titles would from a Chicago path.', result:'The salary is lower than the Chicago-to-Atlanta path. The mandate is already written. That\'s worth something.', salaryOverride:{amount:180000,label:'Senior Associate, Jamestown'}, deltas:{conf:14,wealth:24,rel:6,body:-6,meaning:16}},
+      {tag:'NEGOTIATE MANDATE UPFRONT', text:'Community-centered criteria in writing before you sign.', result:'They agree. You\'ve changed the terms of your arrival before you\'ve arrived.', salaryOverride:{amount:185000,label:'Senior Associate, Jamestown'}, deltas:{conf:16,wealth:25,rel:8,body:-5,meaning:20}},
+      {tag:'PROPOSE BRINGING MEMPHIS WITH YOU', text:'You ask Jamestown to back one Memphis project as part of your transition.', result:'Not yet. But the question plants a seed that grows into policy three years later.', salaryOverride:{amount:180000,label:'Senior Associate, Jamestown'}, deltas:{conf:12,wealth:20,rel:10,body:-3,meaning:18}}
+    ]},
+
+  // ATLANTA (shared)
+  {id:'dad_atl_eve', isDad:true, dadId:'dad_atlanta_eve', city:'Atlanta', age:31, illus:'phone_call_dad'},
+  {id:'atl_arrival', city:'Atlanta', age:31, illus:'atlanta_aerial', tag:'ARRIVAL · ATLANTA', title:'First Week at Jamestown',
+    desc:'Atlanta. Your city. Running on cortisol. The move, the toddler, the new city again.',
+    choices:[
+      {tag:'SPEAK UP EARLY', text:'Pipeline tracking inefficiency, week one. You raise it as a question.', result:'Director impressed. You don\'t sleep well for a month worrying if it landed.', deltas:{conf:10,wealth:5,rel:6,body:-10,meaning:8}},
+      {tag:'SPEND THE FIRST MONTH LISTENING', text:'Hold observations. Build relationships.', result:'Slower visibility. Deeper trust.', deltas:{conf:5,rel:10,body:3,meaning:6}},
+      {tag:'GO HOME AT 5 FOR THREE MONTHS', text:'Hard limit until everyone stabilizes.', result:'Director thinks "lifestyle hire" for six weeks. Then your work speaks.', deltas:{conf:-4,rel:20,body:12,wealth:-3,meaning:10}}
+    ]},
+  {id:'atl_review', city:'Atlanta', age:32, tag:'YEAR TEN · RAISE', title:'First Atlanta Review',
+    desc:'One year in. Strong. Your managing principal puts a salary on the table.',
+    choices:[
+      {tag:'NEGOTIATE — ASK FOR DIRECTOR TIMELINE TOO', text:'$220K and a Director conversation.', result:'$215K. The Director conversation is on the calendar.', salaryOverride:{amount:215000,label:'Principal, Jamestown'}, deltas:{conf:10,wealth:14,rel:-4,body:-4,meaning:6}},
+      {tag:'PUSH FURTHER — $225K', text:'She says $218K is the ceiling.', result:'$218K. Harder than expected. You\'re glad you did it.', salaryOverride:{amount:218000,label:'Principal, Jamestown'}, deltas:{conf:12,wealth:16,rel:-6,body:-6,meaning:6}},
+      {tag:'ACCEPT AND REDIRECT THE ENERGY', text:'Take it. Channel into relationships.', result:'$215K. Smart play. Also a rationalization.', salaryOverride:{amount:215000,label:'Principal, Jamestown'}, deltas:{conf:4,wealth:12,rel:8,body:3,meaning:-4}}
+    ]},
+  {id:'atl_golf', city:'Atlanta', age:33, tag:'YEAR ELEVEN · ACCESS', title:'The Golf Course',
+    desc:'Senior partners play golf Fridays. Deals happen there. A partner asks if you play. His face expects no.',
+    choices:[
+      {tag:'SAY YES AND LEARN', text:'6am lessons Wednesdays. You lose those mornings. You gain access.', result:'Three months in, you\'re in the rotation. Exhausted every Friday afternoon.', deltas:{conf:10,wealth:10,rel:15,body:-10,meaning:-6}},
+      {tag:'SAY NO — MAKE YOUR OWN TABLE', text:'Honest. You ask him to coffee about a deal instead.', result:'Works slowly, imperfectly. Some doors don\'t open. Others do.', deltas:{conf:8,rel:8,body:4,wealth:4,meaning:10}},
+      {tag:'SAY YES AND NEVER FOLLOW THROUGH', text:'Yes in the moment. No lessons. The subject doesn\'t return.', result:'The lie costs more than the no would have.', deltas:{conf:-10,rel:-6,body:3,meaning:-14}}
+    ]},
+  {id:'atl_baby2', city:'Atlanta', age:34, lifeGate:'married', tag:'YEAR TWELVE · ATLANTA', title:'Another Line',
+    desc:'Pregnant again. Your oldest is four. Director track. OB says "high-risk" — routine at 34. It still sits in your chest.',
+    choices:[
+      {tag:'ANNOUNCE EARLY AND PLAN HARD', text:'Tell director at eight weeks. Brief your deputy.', result:'Return in four months. Something has shifted you need to re-earn.', addChild:{name:'Robert'}, deltas:{conf:7,wealth:4,rel:14,body:-18}},
+      {tag:'TAKE FULL LEAVE', text:'Six months. You had nothing left.', result:'Robert born in April. Career survives. Nervous system does too.', addChild:{name:'Robert'}, deltas:{conf:-3,wealth:-6,rel:16,body:14}},
+      {tag:'MANAGE QUIETLY — KEEP FULL PACE', text:'Tell no one. Maintain schedule.', result:'Your body files this period for later accounting.', addChild:{name:'Robert'}, deltas:{conf:10,wealth:6,rel:4,body:-22}}
+    ]},
+  {id:'atl_director', city:'Atlanta', age:35, tag:'YEAR THIRTEEN · DIRECTOR', title:'Subsidiary Director',
+    desc:'P&L ownership. Team of twelve. Direct board line. Also: giving up the site work that brought you into this industry.',
+    choices:[
+      {tag:'ACCEPT — OWN IT FULLY', text:'Monday: team meeting. 90-day vision.', result:'Team responds to clarity. Q1 is your strongest. You stop visiting sites.', salaryOverride:{amount:295000,label:'Subsidiary Director, Atlanta'}, deltas:{conf:16,wealth:20,rel:8,body:-10,meaning:6}},
+      {tag:'ACCEPT — PROTECT ONE SITE', text:'Director role plus one active project.', result:'Both things imperfectly. The site work keeps you grounded.', salaryOverride:{amount:295000,label:'Subsidiary Director, Atlanta'}, deltas:{conf:10,wealth:16,rel:8,body:-16,meaning:14}},
+      {tag:'COUNTER — RESTRUCTURE SCOPE', text:'Deputy owns daily ops; you own strategy and external relationships.', result:'They push back, then agree. Unusual. Turns out visionary.', salaryOverride:{amount:295000,label:'Subsidiary Director, Atlanta'}, deltas:{conf:14,wealth:18,rel:10,body:-4,meaning:16}}
+    ]},
+  {id:'atl_keynote', city:'Atlanta', age:37, tag:'YEAR FIFTEEN · PLATFORM', title:'The ULI Keynote',
+    desc:'Urban Land Institute national keynote on community-centered CRE. Six months prep on top of a full schedule. And a hip injury you\'ve been avoiding.',
+    choices:[
+      {tag:'SAY YES — PREPARE FULLY', text:'Speaking coach. PT finally.', result:'The keynote lands. Three firms reach out. Your hip heals.', deltas:{conf:18,rel:20,body:8,wealth:10,meaning:18}},
+      {tag:'SAY YES — NO EXTRA PREP', text:'Add it to the pile.', villain:'burnout', result:'Good, not great. Hip gets worse.', deltas:{conf:8,rel:12,body:-14,wealth:5,meaning:8}},
+      {tag:'DEFER — NOT THIS YEAR', text:'Ask for next year\'s conference.', result:'You keynote at 39. Better. Hip is fine.', deltas:{conf:8,rel:10,body:16,wealth:4,meaning:12}}
+    ]},
+  {id:'dad_late_ev', isDad:true, dadId:'dad_late', city:'Atlanta', age:52, ageGate:50, illus:'phone_call_dad'},
+  {id:'atl_md', city:'Atlanta', age:38, tag:'YEAR SIXTEEN · MANAGING DIRECTOR', title:'Managing Director',
+    desc:'National scope, equity in two fund vehicles. You\'d be giving up the Atlanta identity that built your reputation.',
+    choices:[
+      {tag:'ACCEPT — NEGOTIATE CARRY', text:'Enhanced participation. Two rounds.', result:'$370K, meaningful carry. Three years building national. You miss Atlanta specifically.', salaryOverride:{amount:370000,label:'Managing Director'}, deltas:{conf:14,wealth:26,rel:4,body:-8,meaning:8}},
+      {tag:'ACCEPT — STANDARD TERMS', text:'Take it as offered.', result:'$350K. You tell yourself equity comes later.', salaryOverride:{amount:350000,label:'Managing Director'}, deltas:{conf:7,wealth:18,body:-5,rel:5,meaning:2}},
+      {tag:'DECLINE — GO DEEPER FIRST', text:'More depth before going national.', result:'MD two years later on your own terms. Atlanta work becomes nationally recognized anyway.', deltas:{conf:10,wealth:8,rel:12,body:8,meaning:16}}
+    ]},
+  {id:'atl_child3', city:'Atlanta', age:40, lifeGate:'married', tag:'YEAR EIGHTEEN · ONE MORE', title:'One More',
+    desc:'You and your husband have talked about a third for two years. You\'re 40. Your OB is honest: possible, but your body has been carrying a lot.',
+    choices:[
+      {tag:'YES — TRY', text:'You decide together. It takes longer. Harder on your body.', result:'Claire arrives. Your body takes fourteen months to feel like yours again.', addChild:{name:'Claire'}, deltas:{conf:4,rel:18,body:-20,wealth:-4}},
+      {tag:'DECIDE TOGETHER — GRIEVE THE NO', text:'Honestly: your body has given a lot.', result:'A real loss you don\'t tell most people about.', deltas:{conf:4,rel:14,body:10,wealth:4}},
+      {tag:'DEFER — DECIDE IN A YEAR', text:'Give yourselves time.', result:'The decision doesn\'t get easier, but you make it from a less depleted place.', deltas:{conf:5,rel:10,body:8,wealth:2}}
+    ]},
+  {id:'atl_cio', city:'Atlanta', age:42, illus:'cio_office', tag:'YEAR TWENTY · THE SEAT', title:'Chief Investment Officer',
+    desc:'$4B AUM firm. They want you as CIO. Promotion into an institution big enough to be worth leading. Year one will be brutal.',
+    villain:'right_decision',
+    choices:[
+      {tag:'ACCEPT — WRITTEN MANDATE', text:'Community-centered criteria in the thesis before you sign.', result:'Year one: hardest professional year. Year two: most meaningful.', salaryOverride:{amount:490000,label:'Chief Investment Officer'}, deltas:{conf:20,wealth:40,rel:4,body:-16,meaning:22}},
+      {tag:'ACCEPT — BUILD FROM INSIDE', text:'Take the seat. Figure it out once you\'re in.', result:'Getting the policy embedded from inside takes twice as long. You do it anyway.', salaryOverride:{amount:490000,label:'Chief Investment Officer'}, deltas:{conf:14,wealth:36,rel:5,body:-12,meaning:14}},
+      {tag:'STAY — EVP AT JAMESTOWN', text:'Counter with EVP. The institution you built.', salaryOverride:{amount:420000,label:'EVP, Jamestown'}, result:'You stay. The work is meaningful. You wonder sometimes.', deltas:{conf:8,wealth:24,rel:10,body:4,meaning:10}}
+    ]},
+  {id:'atl_carry', city:'Atlanta', age:47, tag:'YEAR TWENTY-FIVE · CARRY', title:'The Distributions Arrive',
+    desc:'The fund vehicles mature. For the first time in twenty years, you\'re genuinely tired in a way that isn\'t about a deadline.',
+    choices:[
+      {tag:'REINVEST — COMMUNITY INITIATIVE', text:'Donor-advised fund tied to the neighborhoods your deals touched.', result:'The money becomes something that stays when you leave the room.', salaryOverride:{amount:635000,label:'CIO + Carry'}, deltas:{conf:10,wealth:22,rel:18,body:5,meaning:20}},
+      {tag:'TAKE A THREE-MONTH SABBATICAL', text:'You tell the board. They look at you like you\'ve lost something.', result:'Half marathon in Portugal. Eight hours sleep every night. You come back sharp.', salaryOverride:{amount:635000,label:'CIO + Carry'}, deltas:{conf:12,wealth:16,rel:16,body:28,meaning:14}},
+      {tag:'BANK IT', text:'Conservative investment. Retirement is now a timeline.', result:'The nest egg is real. You feel safety and the pull to do more with it.', salaryOverride:{amount:635000,label:'CIO + Carry'}, deltas:{conf:5,wealth:28,rel:5,body:8,meaning:-4}}
+    ]},
+  {id:'atl_ending', city:'Atlanta', age:70, isEnding:true, illus:'retirement_morning', tag:'RETIREMENT · AGE 70', title:'The Last Morning',
+    desc:'You wake up in your Atlanta home. Your husband makes coffee. The kids have already texted. No meeting today. No meeting tomorrow.',
+    choices:[
+      {tag:'LOOK BACK WITH HONESTY', text:'You tell him all of it — the years you weren\'t fully there, the choices that cost more than the ledger shows.', result:'He already knows most of it. He stayed anyway.', deltas:{conf:10,rel:20,body:5}},
+      {tag:'SIMPLY REST', text:'No review. Just the morning and the coffee.', result:'Peace. Full and without apology.', deltas:{conf:8,rel:12,body:10}},
+      {tag:'WRITE IT DOWN', text:'Not a memoir. The things you wish someone had told you at 22.', result:'You don\'t publish it. Your oldest child finds it eventually and reads it twice.', deltas:{conf:12,rel:16,body:5}}
+    ]}
+];
+
+// ── QUEUE ──
+var EQ = [], EI = 0;
+var marriageQueued = false, marcusStrainQueued = false, newLoveQueued = false;
+
+function buildPreForkQueue() {
+  var base = EVENTS.filter(function(ev) { return ev.city === 'Detroit' && !ev.path; });
+  base.push(LOVE.marcus_meet);
+  base.sort(function(a,b) { return (a.age||0)-(b.age||0); });
+  EQ = base; EI = 0;
+}
+
+function buildPostForkQueue() {
+  var seenIds = {};
+  EQ.slice(0, EI).forEach(function(e) { seenIds[e.id] = true; });
+  EQ = EVENTS.filter(function(ev) {
+    if (ev.isFork) return false;
+    if (seenIds[ev.id]) return false;
+    if (ev.city === 'Detroit') return false;
+    if (ev.path && ev.path !== S.path) return false;
+    return true;
+  });
+  EI = 0;
+}
+
+function nextEvent() {
+  // Inject marriage proposal when partner set and not yet married
+  if (S.partner && !S.married && !marriageQueued) {
+    marriageQueued = true;
+    EQ.splice(EI, 0, LOVE.marriage_proposal);
+  }
+  // Inject marcus strain if rel drops low
+  if (S.partner === 'marcus' && S.married && S.rel < 30 && !marcusStrainQueued) {
+    marcusStrainQueued = true;
+    EQ.splice(EI, 0, LOVE.marcus_strain);
+  }
+  // Inject new love after arriving in second city (Chicago or Memphis)
+  var inSecondCity = currentCity() === 'Chicago' || currentCity() === 'Memphis';
+  if (!S.partner && !newLoveQueued && inSecondCity && (S.marcusEnded || S.marcusMeetSeen)) {
+    newLoveQueued = true;
+    var newLove = currentCity() === 'Atlanta' ? LOVE.jordan_meet : LOVE.darius_meet;
+    EQ.splice(EI, 0, newLove);
+  }
+
+  if (EI >= EQ.length) { showEnding(); return; }
+  var ev = EQ[EI++];
+
+  if (ev.ageGate && S.age < ev.ageGate) { nextEvent(); return; }
+
+  var ec = ev.city;
+  if (ec && ec !== currentCity()) {
+    var known = ['Detroit','Memphis','Chicago','Atlanta'];
+    if (known.indexOf(ec) > known.indexOf(currentCity())) {
+      showCityTransition(ec, ev); return;
+    }
+  }
+  if (ev.age) { S.age = ev.age; updateHUD(); }
+
+  if (ev.isFork) { if (ev.illus) showIllus(ev.illus); showFork(ev); return; }
+  if (ev.isDad)  { showDadScene(ev); return; }
+  if (ev.type === 'love') { showLoveEvent(ev); return; }
+  if (ev.salary && ev.salary.amount > S.salary) {
+    showSalaryCard(ev.salary.amount, ev.salary.label, function() { showEventCard(ev); });
+    return;
+  }
+  showEventCard(ev);
+}
+
+function showCityTransition(cn, nextEv) {
+  S.cityHistory.push(cn); updateHUD();
+  var d = document.createElement('div'); d.className = 'city-transition';
+  d.innerHTML = '<div class="city-transition-title">&rarr; ' + cn.toUpperCase() + '</div><div class="city-transition-sub">A new chapter begins.</div>';
+  d.appendChild(makeBtn('ARRIVE IN ' + cn.toUpperCase(), function() {
+    if (nextEv.age) { S.age = nextEv.age; updateHUD(); }
+    if (nextEv.isDad) { showDadScene(nextEv); return; }
+    if (nextEv.type === 'love') { showLoveEvent(nextEv); return; }
+    if (nextEv.salary && nextEv.salary.amount > S.salary) {
+      showSalaryCard(nextEv.salary.amount, nextEv.salary.label, function() { showEventCard(nextEv); });
+    } else { showEventCard(nextEv); }
+  }));
+  appendCard(d);
+}
+
+function showSalaryCard(amt, label, cb) {
+  if (amt <= S.salary) { if (cb) cb(); return; }
+  S.salary = amt;
+  var d = document.createElement('div'); d.className = 'salary-card';
+  d.innerHTML = '<div class="salary-icon">&#x1F4B0;</div><div><div class="salary-label-txt">SALARY UPDATE</div><div class="salary-amount">' + fmt$(amt) + '</div><div class="salary-role">' + label + '</div></div>';
+  d.appendChild(makeBtn('CONTINUE \u2192', cb));
+  appendCard(d);
+}
+
+// ── FORK ──
+function showFork(ev) {
+  var d = document.createElement('div'); d.className = 'fork-card';
+  d.innerHTML = '<div class="fork-title">' + ev.title + '</div><div class="fork-desc">' + ev.desc.replace(/\n/g,'<br>') + '</div>' +
+    '<div class="fork-options">' +
+    '<button class="fork-btn chicago-btn" id="forkChi"><div class="fork-city c">CHICAGO</div><div class="fork-sub">INSTITUTIONAL &middot; $94K START &middot; FASTER CAPITAL TRACK</div>The bigger machine. Institutional deal flow, faster comp. The work is real. The purpose is indirect.</button>' +
+    '<button class="fork-btn memphis-btn" id="forkMem"><div class="fork-city m">MEMPHIS</div><div class="fork-sub">COMMUNITY DEV &middot; $78K START &middot; FOR MORE THAN PROFIT</div>Smaller firm, Bedrock-caliber mission. Neighborhood trust meetings, not investor decks. The salary gap is also direct.</button>' +
+    '</div>';
+  appendCard(d);
+  function pick(path) {
+    document.getElementById('forkChi').disabled = true;
+    document.getElementById('forkMem').disabled = true;
+    document.getElementById(path==='chicago'?'forkMem':'forkChi').style.opacity = '.3';
+    S.path = path;
+    var res = document.createElement('div'); res.className = 'chosen-card';
+    res.innerHTML = '<div class="chosen-label">MOLLY CHOSE</div>' +
+      '<div class="chosen-text">' + (path==='chicago'
+        ? 'Chicago. The institutional path. She tells herself she can do meaningful work anywhere — that scale is its own form of impact.'
+        : 'Memphis. The community path. She tells herself the salary gap is temporary — that the work will compound in ways money can\'t measure.') + '</div>' +
+      '<div class="path-echo">' + (path==='chicago'
+        ? 'Somewhere in Memphis, a neighborhood waits a little longer for someone with resources and intention to show up.'
+        : 'Somewhere in Chicago, a version of Molly is already in a glass tower, moving faster toward the same destination.') + '</div>';
+    appendCard(res);
+    buildPostForkQueue();
+    res.appendChild(makeBtn('SET OUT \u2192', nextEvent));
+  }
+  document.getElementById('forkChi').addEventListener('click', function() { pick('chicago'); });
+  document.getElementById('forkMem').addEventListener('click', function() { pick('memphis'); });
+}
+
+// ── DAD SCENE ──
+function showDadScene(ev) {
+  var scene = DAD[ev.dadId];
+  if (!scene) { nextEvent(); return; }
+  S.dadCalls++;
+  if (ev.age) { S.age = ev.age; updateHUD(); }
+  if (ev.illus) showIllus(ev.illus);
+  var badge = document.createElement('div'); badge.className = 'year-badge'; badge.textContent = 'AGE ' + S.age; appendCard(badge);
+  var d = document.createElement('div'); d.className = 'event-card dad-scene';
+  d.innerHTML = '<div class="event-tag dad-tag">' + scene.tag + '</div>' +
+    '<div class="event-title">' + scene.title + '</div>' +
+    '<div class="event-desc">' + scene.desc + '</div>' +
+    '<div class="dad-bubble">' + scene.quote.replace(/\n/g,'<br>') + '</div>';
+  var btns = [];
+  scene.choices.forEach(function(ch) {
+    var b = document.createElement('button'); b.className = 'choice-btn';
+    b.innerHTML = '<span class="choice-tag">' + ch.tag + '</span>' + ch.text;
+    b.addEventListener('click', function() {
+      btns.forEach(function(x){x.disabled=true;}); b.classList.add('chosen');
+      var cc = document.createElement('div'); cc.className = 'chosen-card';
+      cc.innerHTML = '<div class="chosen-label">MOLLY</div><div class="chosen-text">' + ch.text + '</div>';
+      appendCard(cc);
+      applyDeltas(ch.deltas);
+      var rr = document.createElement('div'); rr.className = 'result-card';
+      var dh = '';
+      Object.keys(ch.deltas||{}).forEach(function(k){ var v=ch.deltas[k]; if(!v)return; dh+='<span class="delta '+(v>0?'pos':'neg')+'">'+(v>0?'+':'')+v+' '+k+'</span>'; });
+      rr.innerHTML = '<div class="result-text">' + ch.result + '</div><div class="delta-row">' + dh + '</div>';
+      rr.appendChild(makeBtn('CONTINUE \u2192', nextEvent));
+      appendCard(rr);
+    });
+    btns.push(b); d.appendChild(b);
+  });
+  appendCard(d);
+}
+
+// ── LOVE EVENT ──
+function showLoveEvent(ev) {
+  if (ev.age) { S.age = ev.age; updateHUD(); }
+  if (ev.illus) showIllus(ev.illus);
+  var badge = document.createElement('div'); badge.className = 'year-badge'; badge.textContent = 'AGE ' + S.age; appendCard(badge);
+  var d = document.createElement('div'); d.className = 'event-card love-scene';
+  d.innerHTML = '<div class="event-tag love-tag">' + ev.tag + '</div><div class="event-title">' + ev.title + '</div><div class="event-desc">' + ev.desc + '</div>';
+  var btns = [];
+  ev.choices.forEach(function(ch) {
+    var b = document.createElement('button'); b.className = 'choice-btn';
+    b.innerHTML = '<span class="choice-tag">' + ch.tag + '</span>' + ch.text;
+    b.addEventListener('click', function() {
+      btns.forEach(function(x){x.disabled=true;}); b.classList.add('chosen');
+      if (ch.setPartner) { S.partner = ch.setPartner.p; S.partnerName = ch.setPartner.n; }
+      if (ev.id === 'marcus_meet') { S.marcusMeetSeen = true; }
+      if (ch.doMarriage) { S.married = true; }
+      if (ch.endRelationship) { S.partner = null; S.partnerName = null; S.married = false; S.marcusEnded = true; }
+      if (ch.marcusHealth !== undefined && S.partner === 'marcus') {
+        S.rel = clamp(S.rel + ch.marcusHealth);
+        updateHUD();
+      }
+      var cc = document.createElement('div'); cc.className = 'chosen-card';
+      cc.innerHTML = '<div class="chosen-label">MOLLY CHOSE</div><div class="chosen-text">' + ch.text + '</div>';
+      appendCard(cc);
+      applyDeltas(ch.deltas);
+      var rr = document.createElement('div'); rr.className = 'result-card';
+      var dh = '';
+      Object.keys(ch.deltas||{}).forEach(function(k){ var v=ch.deltas[k]; if(!v)return; dh+='<span class="delta '+(v>0?'pos':'neg')+'">'+(v>0?'+':'')+v+' '+k+'</span>'; });
+      rr.innerHTML = '<div class="result-text">' + ch.result + '</div><div class="delta-row">' + dh + '</div>';
+      rr.appendChild(makeBtn('CONTINUE \u2192', nextEvent));
+      appendCard(rr);
+    });
+    btns.push(b); d.appendChild(b);
+  });
+  appendCard(d);
+}
+
+// ── STANDARD EVENT ──
+function showEventCard(ev) {
+  if (ev.lifeGate === 'married' && !S.married) {
+    var d = document.createElement('div'); d.className = 'event-card';
+    d.innerHTML = '<div class="event-tag">' + ev.tag + '</div><div class="event-title">' + ev.title + '</div><div class="event-desc">The timing isn\'t right yet. This chapter waits.</div>';
+    d.appendChild(makeBtn('MOVE ON \u2192', nextEvent));
+    appendCard(d); return;
+  }
+  if (ev.villain && !ev.isEnding) { showVillain(ev.villain, function() { renderEvent(ev); }); return; }
+  renderEvent(ev);
+}
+
+function renderEvent(ev) {
+  if (ev.illus) showIllus(ev.illus);
+  var badge = document.createElement('div'); badge.className = 'year-badge'; badge.textContent = 'AGE ' + S.age; appendCard(badge);
+  var d = document.createElement('div'); d.className = 'event-card';
+  d.innerHTML = '<div class="event-tag">' + ev.tag + '</div><div class="event-title">' + ev.title + '</div><div class="event-desc">' + ev.desc + '</div>' + (ev.note ? '<div class="event-note">' + ev.note + '</div>' : '');
+  var btns = [];
+  ev.choices.forEach(function(ch) {
+    var b = document.createElement('button'); b.className = 'choice-btn';
+    b.innerHTML = '<span class="choice-tag">' + ch.tag + '</span>' + ch.text;
+    b.addEventListener('click', function() {
+      btns.forEach(function(x){x.disabled=true;}); b.classList.add('chosen');
+      if (ch.addChild) { S.children.push({name: ch.addChild.name, birthAge: S.age, city: currentCity()}); }
+      var sal = ch.salaryOverride || null;
+      if (ch.villain) { showVillain(ch.villain, function() { finishChoice(ev, ch, sal); }); }
+      else { finishChoice(ev, ch, sal); }
+    });
+    btns.push(b); d.appendChild(b);
+  });
+  appendCard(d);
+}
+
+function finishChoice(ev, ch, sal) {
+  var cc = document.createElement('div'); cc.className = 'chosen-card';
+  cc.innerHTML = '<div class="chosen-label">MOLLY CHOSE</div><div class="chosen-text">' + ch.text + '</div>';
+  appendCard(cc);
+  applyDeltas(ch.deltas);
+  if ((ch.deltas||{}).body <= -14) {
+    var bw = document.createElement('div'); bw.className = 'body-warning';
+    bw.textContent = 'Her body registers this. The account will come due eventually.';
+    appendCard(bw);
+  }
+  var rr = document.createElement('div'); rr.className = 'result-card';
+  var dh = '';
+  var labels = {conf:'confidence',wealth:'wealth',rel:'bonds',body:'body',meaning:'meaning'};
+  Object.keys(ch.deltas||{}).forEach(function(k){
+    var v = ch.deltas[k]; if (!v) return;
+    var cls = (k==='body'&&v<0)?'neg body-hit':(v>0?'pos':'neg');
+    dh += '<span class="delta ' + cls + '">' + (v>0?'+':'') + v + ' ' + (labels[k]||k) + '</span>';
+  });
+  rr.innerHTML = '<div class="result-text">' + ch.result + '</div><div class="delta-row">' + dh + '</div>';
+  var doNext = function() { if (ev.isEnding) { showEnding(); return; } nextEvent(); };
+  if (sal && sal.amount > S.salary) {
+    rr.appendChild(makeBtn('CONTINUE \u2192', function() { showSalaryCard(sal.amount, sal.label, doNext); }));
+  } else {
+    rr.appendChild(makeBtn('CONTINUE \u2192', doNext));
+  }
+  appendCard(rr);
+}
+
+// ── VILLAIN ──
+function showVillain(key, cb) {
+  var v = VILLAINS[key] || {title:'DOUBT', quote:'"Maybe you were wrong."'};
+  document.getElementById('villainTitle').textContent = v.title;
+  document.getElementById('villainQuote').textContent = v.quote;
+  S.pendingVillain = cb;
+  document.getElementById('villain-overlay').classList.add('show');
+  applyDeltas({conf:-6,body:-4});
+}
+function dismissVillain() {
+  document.getElementById('villain-overlay').classList.remove('show');
+  applyDeltas({conf:4,body:2});
+  if (typeof S.pendingVillain === 'function') S.pendingVillain();
+  S.pendingVillain = null;
+}
+
+// ── ENDING ──
+function showEnding() {
+  showScreen('end-screen');
+  var score = Math.round((S.conf + S.wealth + S.rel + S.body) / 4);
+  var pathLabel = S.path === 'memphis' ? 'Memphis \u2192 Atlanta' : 'Chicago \u2192 Atlanta';
+  var pathNote = S.path === 'memphis'
+    ? 'She chose purpose first. The money came eventually. The neighborhoods she touched came with her.'
+    : 'She chose scale first. The purpose threaded in over time. She made the institution bend toward something better.';
+  var bodyNote = S.body < 30 ? 'Her body carries the full weight of the choices she made to keep going.'
+    : S.body < 55 ? 'She pushed hard for a long time. The body kept score. She\'s managing.'
+    : 'She protected herself when systems wouldn\'t. Her body is still hers.';
+  var pName = S.partnerName || 'Marcus';
+  var partnerNote = S.married
+    ? pName + ' made coffee on the last morning. He knew her before she knew herself.'
+    : 'The trail continued alone through some chapters. That shaped her differently.';
+  var childCount = S.children.length;
+  var childNote = childCount === 0 ? 'no children' : childCount === 1 ? 'one child' : childCount + ' children';
+  var childrenHtml = '';
+  if (!childCount) {
+    childrenHtml = '<div class="end-section-title">HER CHILDREN</div><div class="end-cards one-col"><div class="end-card"><div class="end-card-icon">&#x1F33F;</div><div class="end-card-title">None</div><div class="end-card-body">A different kind of legacy \u2014 built in boardrooms, keynotes, and communities touched by her work.</div></div></div>';
+  } else {
+    var cards = S.children.map(function(c) {
+      return '<div class="end-card"><div class="end-card-icon">&#x1F476;</div><div class="end-card-title">' + c.name + '</div><div class="end-card-body">Born in ' + c.city + ' when Molly was ' + c.birthAge + '.<br>Age ' + (70 - c.birthAge) + ' when she retired.</div></div>';
+    }).join('');
+    childrenHtml = '<div class="end-section-title">HER CHILDREN</div><div class="end-cards">' + cards + '</div>';
+  }
+  var title = score > 72 ? 'A Life Well Built' : score > 50 ? 'The Trail Blazed' : 'Still Moving';
+  var sub = score > 72 ? 'She got most of what she wrote down at 22. The parts she didn\'t expect turned out to matter more.'
+    : score > 50 ? 'She made it to Atlanta. To the seat. To the morning with coffee. That\'s not nothing.'
+    : 'The trail was harder than the map suggested. She kept moving. That counts for something.';
+  var meaningLevel, meaningTitle, meaningBody;
+  if (S.meaning <= 20) {
+    meaningLevel = 'NECESSARY EVIL';
+    meaningTitle = 'She Did What It Took';
+    meaningBody = 'The work was a means to an end for most of it. She knew that. She was honest about it. There\'s a kind of integrity in that too.';
+  } else if (S.meaning <= 40) {
+    meaningLevel = 'DUTY';
+    meaningTitle = 'She Showed Up';
+    meaningBody = 'She did the job well because that\'s what you do. Not every chapter has to be a revelation. She held the line and that mattered.';
+  } else if (S.meaning <= 60) {
+    meaningLevel = 'CRAFT';
+    meaningTitle = 'She Was Very Good at This';
+    meaningBody = 'She took pride in the work itself — the precision, the execution, the standard she held. Craft is its own form of meaning. She earned that.';
+  } else if (S.meaning <= 80) {
+    meaningLevel = 'SERVICE';
+    meaningTitle = 'She Built for Others';
+    meaningBody = 'The neighborhoods, the people, the colleagues she brought up behind her. She oriented her career outward. The work was bigger than the title.';
+  } else {
+    meaningLevel = 'CALLING';
+    meaningTitle = 'She Found It';
+    meaningBody = 'Not everyone does. She built a career that aligned what she was good at with what she believed in, and pointed both of them at something larger than herself. That\'s rare.';
+  }
+  inner.innerHTML = '<div class="end-title">' + title + '</div><div class="end-sub">' + sub + '</div>' +
+    '<div class="end-section-title">THE TRAIL SHE TOOK</div><div class="end-cards one-col"><div class="end-card"><div class="end-card-icon">' + (S.path==='memphis'?'&#x1F3D8;':'&#x1F3D9;') + '</div><div class="end-card-title">Detroit \u2192 ' + pathLabel + '</div><div class="end-card-body">' + pathNote + '</div></div></div>' +
+    '<div class="end-section-title">THE LIFE SHE BUILT</div><div class="end-cards">' +
+    '<div class="end-card"><div class="end-card-icon">&#x1F3E0;</div><div class="end-card-title">East Atlanta</div><div class="end-card-body">Her city. She raised ' + childNote + ' here and helped shape neighborhoods she once only read about in deal memos.</div></div>' +
+    '<div class="end-card"><div class="end-card-icon">&#x1F4BC;</div><div class="end-card-title">The Work</div><div class="end-card-body">' + fmt$(S.salary) + ' at peak. Three cities. The deals touched more people than the cap rates showed.</div></div>' +
+    '<div class="end-card"><div class="end-card-icon">&#x1F91D;</div><div class="end-card-title">' + pName + '</div><div class="end-card-body">' + partnerNote + '</div></div>' +
+    '<div class="end-card"><div class="end-card-icon">&#x1F4DE;</div><div class="end-card-title">Dad</div><div class="end-card-body">She called him ' + S.dadCalls + ' time' + (S.dadCalls!==1?'s':'') + ' when it got hard. He picked up every time. He never had the answers. That wasn\'t the point.</div></div>' +
+    '</div>' + childrenHtml +
+    '<div class="end-section-title">FINAL STATS</div><div class="end-cards">' +
+    '<div class="end-card"><div class="end-card-title">CONFIDENCE</div><div class="end-card-body">' + S.conf + '/100</div></div>' +
+    '<div class="end-card"><div class="end-card-title">WEALTH</div><div class="end-card-body">' + S.wealth + '/100</div></div>' +
+    '<div class="end-card"><div class="end-card-title">BONDS</div><div class="end-card-body">' + S.rel + '/100</div></div>' +
+    '<div class="end-card"><div class="end-card-title">BODY</div><div class="end-card-body">' + bodyNote + '</div></div>' +
+    '</div><div class="score-line">LIFE SCORE: ' + score + ' / 100</div>' +
+    '<button class="btn btn-ghost" id="playAgainBtn">PLAY AGAIN \u2014 TAKE THE OTHER ROAD</button>';
+  document.getElementById('playAgainBtn').addEventListener('click', resetGame);
+}
+
+// ── INIT ──
+function startGame() {
+  initState();
+  marriageQueued = false; marcusStrainQueued = false; newLoveQueued = false;
+  showScreen('game-screen'); updateHUD(); buildPreForkQueue(); nextEvent();
+}
+
+function resetGame() {
+  document.getElementById('gameBody').innerHTML = '';
+  showScreen('title-screen');
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  document.getElementById('startBtn').addEventListener('click', startGame);
+  document.getElementById('villainBtn').addEventListener('click', dismissVillain);
+});
+
+})(); // end IIFE
+</script>
+</body>
+</html>
